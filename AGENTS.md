@@ -1,6 +1,6 @@
 # ore-lst (on-chain program)
 
-Read before changing anything here. Full map: `repo-map.md` in the playbook skill. Process: the `playbook` skill.
+Read before changing anything here. The launcher follows the ORE engineering playbook; this file is the repo-local copy of the rules that matter here.
 
 ## What this repo is, and is not
 Liquid staking token: wrap staked ORE into stORE, unwrap to withdraw, compound yield into the vault. Instructions: Init, Compound, Unwrap, Wrap.
@@ -17,14 +17,14 @@ Liquid staking token: wrap staked ORE into stORE, unwrap to withdraw, compound y
 | Sibling programs (staking, stORE, mint, liquidity) | `ore-stake`, `ore-mint`, `ore-liq` |
 
 ## Local build and test
-- rustc 1.88.0. `cargo build-sbf --manifest-path program/Cargo.toml`.
+- rustc 1.88.0. `cargo build --locked` builds the workspace on the host.
 - `localnet.sh` here is the copied ore script, not an lst script.
-- The README mentions `cargo test-sbf`, but there is no `tests/` directory. Say what you actually ran.
+- `cargo test --locked` runs the unit tests in `api/`. Say what you actually ran.
 
 ## Risk tier
 **High.** On-chain program: funds, rewards or minting. Changes only for a real issue, and any change to instructions, account layouts, constants or math goes to Nick as a spec before code. Nick upgrades the program; you never do. Holds custody of staked ORE and mints stORE.
 Reviewer runs the full panel (`/deslop`, `/thermo-nuclear-code-quality-review`, `/no-comments`, `/blast-radius`, `/interrogate`). Keep the code readable: Nick reads it.
-- A new `ore-lst-api` version is published by Nick only. `ore-api` and `x100-app` pin to it afterwards.
+- A new `ore-lst-api` version is published by Nick only. Every consumer listed above pins to it afterwards.
 
 ## Process for every change
 1. Confirm this is the right repo (rule below). Read this file, then the task brief.
