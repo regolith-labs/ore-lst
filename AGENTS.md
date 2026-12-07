@@ -22,19 +22,19 @@ Liquid staking token: wrap staked ORE into stORE, unwrap to withdraw, compound y
 - `cargo test --locked` runs the unit tests in `api/`. Say what you actually ran.
 
 ## Risk tier
-**High.** On-chain program: funds, rewards or minting. Changes only for a real issue, and any change to instructions, account layouts, constants or math goes to Nick as a spec before code. Nick upgrades the program; you never do. Holds custody of staked ORE and mints stORE.
-Reviewer runs the full panel (`/deslop`, `/thermo-nuclear-code-quality-review`, `/no-comments`, `/blast-radius`, `/interrogate`). Keep the code readable: Nick reads it.
-- A new `ore-lst-api` version is published by Nick only. Every consumer listed above pins to it afterwards.
+**High.** On-chain program: funds, rewards or minting. Changes only for a real issue, and any change to instructions, account layouts, constants or math goes to the maintainer as a spec before code. The maintainer upgrades the program; you never do. Holds custody of staked ORE and mints stORE.
+Reviewer runs the full panel (`/deslop`, `/thermo-nuclear-code-quality-review`, `/no-comments`, `/blast-radius`, `/interrogate`). Keep the code readable: the maintainer reads it.
+- A new `ore-lst-api` version is published by the maintainer only. Every consumer listed above pins to it afterwards.
 
 ## Process for every change
 1. Confirm this is the right repo (rule below). Read this file, then the task brief.
 2. State the intent and the smallest change that meets it. Prefer deleting to adding. No guard for a state you have not shown is reachable.
-3. Interfaces shared with another repo: spec them first (`/architect`). A program change is an interface change for every consumer: the spec goes to Nick first.
+3. Interfaces shared with another repo: spec them first (`/architect`). A program change is an interface change for every consumer: the spec goes to the maintainer first.
 4. Implement, reusing existing helpers. Run the local commands above and report exactly what you ran.
 5. Self-pass on your diff with `/deslop` and `/no-comments`, then open the PR ready for review using `.github/pull_request_template.md`. Title: `type(scope): subject`.
-6. Report the PR to whoever launched you, then apply the independent reviewer's findings. Two rounds maximum. Fill the `Reviewer verdict:` line (CI checks it).
-7. Never merge, deploy, upgrade a program or publish a crate. Nick does that.
-8. If the change needs a new crate version published, stop and tell the launcher which crate and version. Nick publishes, then you update the pin.
+6. Report the PR to whoever launched you, then apply the independent reviewer's findings. Two rounds maximum. PRs opened by the maintainer's coding agents go through an agent review loop run by the launching bot; PRs from human engineers are not part of it.
+7. Never merge, deploy, upgrade a program or publish a crate. The maintainer does that.
+8. If the change needs a new crate version published, stop and tell the launcher which crate and version. The maintainer publishes, then you update the pin.
 
 ## Wrong-repo rule
 If the task needs a change that belongs in another repo (see the neighbors above), stop. Change nothing, and report to the launcher: the repo you think is right and why. Do not "just fix it here".
