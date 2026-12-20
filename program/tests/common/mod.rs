@@ -355,55 +355,6 @@ pub fn execute_ix(env: &mut FuzzEnv, ix: Instruction, signers: &[&Keypair]) -> T
     env.execute(&with_cu(ix), signers)
 }
 
-pub fn assert_all_rejected_cu(
-    env: &mut FuzzEnv,
-    mutations: &[steel_fuzz::AdversarialMutation],
-    signers: &[&Keypair],
-) -> Result<(), String> {
-    for mutation in mutations {
-        let originals: Vec<_> = mutation
-            .account_overrides
-            .iter()
-            .map(|(pubkey, _)| (*pubkey, env.get_account(pubkey)))
-            .collect();
-        for (pubkey, account) in &mutation.account_overrides {
-            env.set_account(*pubkey, account.clone());
-        }
-        let mut extra: Vec<&Keypair> = mutation.extra_signers.iter().collect();
-        let mut all = signers.to_vec();
-        all.append(&mut extra);
-        let outcome = execute_ix(env, mutation.instruction.clone(), &all);
-        for (pubkey, original) in originals {
-            match original {
-                Some(account) => env.set_account(pubkey, account),
-                None => env.set_account(pubkey, FuzzEnv::closed_account()),
-            }
-        }
-        if outcome.is_ok() {
-            return Err(format!(
-                "adversarial mutation succeeded (expected reject): {}",
-                mutation.label()
-            ));
-        }
-        if let Some(expected) = mutation.kind.expected_error() {
-            let actual = instruction_error(&outcome);
-            // steel 4.0.9 is_writable returns MissingRequiredSignature, not Immutable.
-            let ok = actual.as_ref() == Some(&expected)
-                || (expected == InstructionError::Immutable
-                    && actual.as_ref() == Some(&InstructionError::MissingRequiredSignature));
-            if !ok {
-                return Err(format!(
-                    "adversarial mutation {} returned {:?}, expected {:?}",
-                    mutation.label(),
-                    actual,
-                    expected
-                ));
-            }
-        }
-    }
-    Ok(())
-}
-
 pub fn vault_address() -> Pubkey {
     ore_lst_api::state::vault_pda().0
 }
@@ -716,10 +667,10 @@ pub fn assert_has_address_pda_attacks(
         assert_rejected_exact(env, &bump, signers, InstructionError::InvalidAccountData);
     }
     if let Some(owner) = AdversarialSuite::wrong_owner(env, ix, account_index) {
-        assert_all_rejected_cu(env, &[owner], signers).unwrap();
+        steel_fuzz::assert_all_rejected(env, &[owner], signers).unwrap();
     }
     if let Some(uninit) = AdversarialSuite::uninitialized(env, ix, account_index) {
-        assert_all_rejected_cu(env, &[uninit], signers).unwrap();
+        steel_fuzz::assert_all_rejected(env, &[uninit], signers).unwrap();
     }
     if ix.accounts[account_index].is_writable {
         if let Some(expected) = missing_writable_error {

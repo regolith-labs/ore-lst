@@ -4,13 +4,13 @@
 mod common;
 
 use common::{
-    assert_all_rejected_cu, assert_has_address_pda_attacks, assert_ix_error, assert_rejected_exact,
-    execute_ix, fund_keypair, replace_account, vault_seeds, Harness,
+    assert_has_address_pda_attacks, assert_ix_error, assert_rejected_exact, execute_ix,
+    fund_keypair, replace_account, vault_seeds, Harness,
 };
 use steel_fuzz::solana_sdk::instruction::InstructionError;
 use steel_fuzz::solana_sdk::signature::Keypair;
 use steel_fuzz::solana_sdk::signer::Signer;
-use steel_fuzz::AdversarialSuite;
+use steel_fuzz::{assert_all_rejected, AdversarialSuite};
 
 fn setup_wrapped() -> (Harness, Keypair) {
     let mut h = Harness::new(1, 1_000_000, 0);
@@ -41,7 +41,7 @@ fn init_adversarial_account_validation() {
     // Missing-signer against the fee payer is ineffective (Solana still marks it).
     let other = fund_keypair(&mut h.env);
     let init_other = ore_lst_api::sdk::init(other.pubkey());
-    assert_all_rejected_cu(
+    assert_all_rejected(
         &mut h.env,
         &[AdversarialSuite::missing_signer(&init_other, 0)],
         &[&other],
@@ -84,7 +84,7 @@ fn wrap_adversarial_account_validation() {
     let payer = fund_keypair(&mut h.env);
     let ix = ore_lst_api::sdk::wrap(user.pubkey(), payer.pubkey(), 1_000);
 
-    assert_all_rejected_cu(
+    assert_all_rejected(
         &mut h.env,
         &[
             AdversarialSuite::missing_signer(&ix, 0),
@@ -111,7 +111,7 @@ fn unwrap_adversarial_account_validation() {
     let payer = fund_keypair(&mut h.env);
     let ix = ore_lst_api::sdk::unwrap(user.pubkey(), payer.pubkey(), 1_000);
 
-    assert_all_rejected_cu(
+    assert_all_rejected(
         &mut h.env,
         &[
             AdversarialSuite::missing_signer(&ix, 0),
@@ -139,7 +139,7 @@ fn compound_adversarial_account_validation() {
     let payer = fund_keypair(&mut h.env);
     let ix = ore_lst_api::sdk::compound(compounder.pubkey(), payer.pubkey());
 
-    assert_all_rejected_cu(
+    assert_all_rejected(
         &mut h.env,
         &[
             AdversarialSuite::missing_signer(&ix, 0),
