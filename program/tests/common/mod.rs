@@ -19,7 +19,7 @@ use bytemuck::Pod;
 use ore_lst_api::consts::{STORE_MINT_ADDRESS, VAULT};
 use ore_lst_api::state::Vault;
 use ore_mint_api::consts::{MINT_ADDRESS, TOKEN_DECIMALS};
-use ore_stake_api::state::{Stake, Treasury, Vesting};
+use ore_stake_api::state::{Stake, Treasury};
 use solana_program::program_option::COption;
 use solana_program::program_pack::Pack;
 use solana_program_runtime::declare_process_instruction;
@@ -34,7 +34,7 @@ use solana_sdk::native_token::LAMPORTS_PER_SOL;
 use solana_sdk::pubkey::Pubkey;
 use solana_sdk::signature::Keypair;
 use solana_sdk::signer::Signer;
-use steel_fuzz::{FuzzEnv, TxOutcome};
+use steel_fuzz::{AdversarialSuite, FuzzEnv, PdaTarget, TxOutcome};
 
 pub const HEAVY_CU: u32 = 1_400_000;
 
@@ -329,18 +329,6 @@ pub fn read_account<T: AccountDeserialize + Discriminator + Pod>(
     })
 }
 
-pub fn try_read_account<T: AccountDeserialize + Discriminator + Pod>(
-    env: &FuzzEnv,
-    address: &Pubkey,
-    owner: &Pubkey,
-) -> Option<T> {
-    let account = env.get_account(address)?;
-    if &account.owner != owner || account.data.is_empty() {
-        return None;
-    }
-    T::try_from_bytes(&account.data).ok().copied()
-}
-
 pub fn fund_keypair(env: &mut FuzzEnv) -> Keypair {
     let kp = Keypair::new();
     assert!(env.airdrop(&kp.pubkey(), 10 * LAMPORTS_PER_SOL).is_ok());
@@ -471,24 +459,12 @@ impl Harness {
         )
     }
 
-    pub fn vesting(&self) -> Vesting {
-        read_account(
-            &self.env,
-            &ore_stake_api::state::vesting_pda().0,
-            &ore_stake_api::ID,
-        )
-    }
-
     pub fn store_supply(&self) -> u64 {
         mint_supply(&self.env, &STORE_MINT_ADDRESS)
     }
 
     pub fn vault_tokens_balance(&self) -> u64 {
         token_amount(&self.env, &vault_tokens_address())
-    }
-
-    pub fn stake_tokens_balance(&self) -> u64 {
-        token_amount(&self.env, &vault_stake_tokens_address())
     }
 
     pub fn exec_ok(&mut self, ix: Instruction, signers: &[&Keypair]) {
@@ -620,8 +596,6 @@ pub fn assert_has_address_pda_attacks(
     signers: &[&Keypair],
     missing_writable_error: Option<InstructionError>,
 ) {
-    use steel_fuzz::{AdversarialSuite, PdaTarget};
-
     let target = PdaTarget {
         account_index,
         program_id,

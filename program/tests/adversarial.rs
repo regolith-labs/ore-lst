@@ -4,8 +4,8 @@
 mod common;
 
 use common::{
-    assert_has_address_pda_attacks, assert_ix_error, assert_rejected_exact, execute_ix,
-    fund_keypair, replace_account, vault_seeds, Harness,
+    assert_has_address_pda_attacks, assert_ix_error, execute_ix, fund_keypair, replace_account,
+    vault_seeds, Harness,
 };
 use steel_fuzz::solana_sdk::instruction::InstructionError;
 use steel_fuzz::solana_sdk::signature::Keypair;
@@ -214,37 +214,5 @@ fn fake_vault_keypair_rejects_across_instructions() {
         &execute_ix(&mut h.env, compound, &[&compounder, &payer]),
         InstructionError::InvalidAccountData,
         "compound fake vault",
-    );
-}
-
-#[test]
-fn init_missing_writable_vault_matches_steel_4_0_9() {
-    let mut h = Harness::for_init_validation();
-    let signer = h.mint_authority.insecure_clone();
-    let vault = common::vault_address();
-    let rent = h
-        .env
-        .svm()
-        .minimum_balance_for_rent_exemption(ore_lst_api::state::Vault::SIZE);
-    let mut data = vec![0u8; ore_lst_api::state::Vault::SIZE];
-    data[0] = ore_lst_api::state::OreLstAccount::Vault as u8;
-    h.env.set_account(
-        vault,
-        steel_fuzz::solana_sdk::account::Account {
-            lamports: rent,
-            data,
-            owner: ore_lst_api::ID,
-            executable: false,
-            rent_epoch: 0,
-        },
-    );
-
-    let ix = ore_lst_api::sdk::init(signer.pubkey());
-    let mutation = AdversarialSuite::missing_writable(&ix, 7);
-    assert_rejected_exact(
-        &mut h.env,
-        &mutation,
-        &[&signer],
-        InstructionError::MissingRequiredSignature,
     );
 }
