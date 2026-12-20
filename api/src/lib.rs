@@ -9,6 +9,9 @@ pub mod instruction;
 pub mod sdk;
 pub mod state;
 
+#[cfg(kani)]
+mod kani_proofs;
+
 /// Re-exports all public types for convenient imports.
 pub mod prelude {
     pub use crate::consts::*;
