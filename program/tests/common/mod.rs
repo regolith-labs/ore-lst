@@ -1,7 +1,7 @@
 //! Loads real SBF programs:
 //! - `ore_lst.so` from `ORE_LST_SO` or a fresh `cargo-build-sbf` of this crate
-//! - `ore_stake.so` from `ORE_STAKE_SO` or a cached clone+build of
-//!   `regolith-labs/ore-stake` under `CARGO_TARGET_TMPDIR`
+//! - `ore_stake.so` from `ORE_STAKE_SO` or a cached build of
+//!   `regolith-labs/ore-stake` at `ORE_STAKE_REV` under `CARGO_TARGET_TMPDIR`
 //!
 //! Requires `cargo-build-sbf` on PATH (Agave / Solana CLI, tested with 2.1.21).
 //! Init CPIs into `mpl-token-metadata`, which is not a LiteSVM builtin; tests
@@ -40,6 +40,8 @@ pub const HEAVY_CU: u32 = 1_400_000;
 
 pub const ORE_LST_SO_ENV: &str = "ORE_LST_SO";
 pub const ORE_STAKE_SO_ENV: &str = "ORE_STAKE_SO";
+const ORE_STAKE_REPO: &str = "https://github.com/regolith-labs/ore-stake.git";
+const ORE_STAKE_REV: &str = "106c6cfdea4211f8076bedc0ea3bfc20125b79d4";
 
 static BUILT_LST_SO: OnceLock<Result<PathBuf, String>> = OnceLock::new();
 static BUILT_STAKE_SO: OnceLock<Result<PathBuf, String>> = OnceLock::new();
@@ -117,29 +119,40 @@ fn build_lst_so() -> Result<PathBuf, String> {
 }
 
 fn build_stake_so() -> Result<PathBuf, String> {
-    let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("ore-stake-src");
-    let out_dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("ore-stake-deploy");
+    let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("ore-stake-{ORE_STAKE_REV}"));
+    let out_dir = root.join("deploy");
     let so_path = out_dir.join("ore_stake.so");
     if so_path.is_file() {
         return Ok(so_path);
     }
 
     if !root.join("program/Cargo.toml").is_file() {
-        let status = Command::new("git")
-            .args([
-                "clone",
+        let root_arg = root.to_str().expect("CARGO_TARGET_TMPDIR is utf-8");
+        for args in [
+            &["init", "-q", root_arg][..],
+            &[
+                "-C",
+                root_arg,
+                "fetch",
+                "-q",
                 "--depth",
                 "1",
-                "https://github.com/regolith-labs/ore-stake.git",
-            ])
-            .arg(&root)
-            .status()
-            .map_err(|err| format!("failed to spawn git clone for ore-stake: {err}"))?;
-        if !status.success() {
-            return Err(format!(
-                "git clone regolith-labs/ore-stake failed with {status}. \
-                 Set {ORE_STAKE_SO_ENV}=/path/to/ore_stake.so to skip."
-            ));
+                ORE_STAKE_REPO,
+                ORE_STAKE_REV,
+            ],
+            &["-C", root_arg, "checkout", "-q", "FETCH_HEAD"],
+        ] {
+            let status = Command::new("git")
+                .args(args)
+                .status()
+                .map_err(|err| format!("failed to spawn git: {err}"))?;
+            if !status.success() {
+                return Err(format!(
+                    "git {} failed with {status}. \
+                     Set {ORE_STAKE_SO_ENV}=/path/to/ore_stake.so to skip.",
+                    args.join(" ")
+                ));
+            }
         }
     }
 
@@ -158,6 +171,7 @@ fn run_build_sbf(
         .arg(manifest_path)
         .arg("--sbf-out-dir")
         .arg(out_dir)
+        .args(["--", "--locked"])
         .status();
 
     match status {
