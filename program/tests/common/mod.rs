@@ -33,8 +33,9 @@ use solana_sdk::pubkey::Pubkey;
 use solana_sdk::signature::Keypair;
 use solana_sdk::signer::Signer;
 use steel::{AccountDeserialize, Discriminator, Numeric};
-use steel_fuzz::instruction_error;
-use steel_fuzz::{AdversarialSuite, FuzzEnv, PdaTarget, TxOutcome};
+use steel_fuzz::{
+    assert_all_rejected, instruction_error, AdversarialSuite, FuzzEnv, PdaTarget, TxOutcome,
+};
 
 pub const HEAVY_CU: u32 = 1_400_000;
 
@@ -612,10 +613,10 @@ pub fn assert_has_address_pda_attacks(
         assert_rejected_exact(env, &bump, signers, InstructionError::InvalidAccountData);
     }
     if let Some(owner) = AdversarialSuite::wrong_owner(env, ix, account_index) {
-        steel_fuzz::assert_all_rejected(env, &[owner], signers).unwrap();
+        assert_all_rejected(env, &[owner], signers).unwrap();
     }
     if let Some(uninit) = AdversarialSuite::uninitialized(env, ix, account_index) {
-        steel_fuzz::assert_all_rejected(env, &[uninit], signers).unwrap();
+        assert_all_rejected(env, &[uninit], signers).unwrap();
     }
     if ix.accounts[account_index].is_writable {
         if let Some(expected) = missing_writable_error {

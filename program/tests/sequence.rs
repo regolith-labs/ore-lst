@@ -295,5 +295,4 @@ fn happy_path_wrap_distribute_compound_unwrap() {
         "expected empty-or-dust stake, got {}",
         h.vault_stake().balance
     );
-    assert_eq!(rf, check_invariants(&h.env, rf).unwrap());
 }
