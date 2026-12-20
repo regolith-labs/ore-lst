@@ -36,15 +36,7 @@ steel.workspace = true
 
 [dev-dependencies]
 bytemuck.workspace = true
-mpl-token-metadata.workspace = true
-ore-lst-api.workspace = true
-ore-mint-api.workspace = true
-ore-stake-api.workspace = true
-solana-program.workspace = true
 solana-program-runtime = "~2.1.10"
 solana-sdk.workspace = true
-spl-associated-token-account.workspace = true
-spl-token.workspace = true
-steel.workspace = true
 steel-fuzz = "4.0.9"
 
