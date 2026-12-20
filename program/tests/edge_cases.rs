@@ -104,7 +104,8 @@ fn wrap_output_zero_on_dust_after_yield() {
     let authority = h.mint_authority.insecure_clone();
     mint_ore_to(&mut h.env, &authority, &ata, 1);
     assert_ix_error(
-        &execute_ix(&mut h.env, 
+        &execute_ix(
+            &mut h.env,
             ore_lst_api::sdk::wrap(user.pubkey(), payer.pubkey(), 1),
             &[&user, &payer],
         ),

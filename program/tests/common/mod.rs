@@ -23,8 +23,6 @@ use ore_stake_api::state::{Stake, Treasury};
 use solana_program::program_option::COption;
 use solana_program::program_pack::Pack;
 use solana_program_runtime::declare_process_instruction;
-use steel::{AccountDeserialize, Discriminator, Numeric};
-use steel_fuzz::instruction_error;
 use solana_sdk::account::Account;
 use solana_sdk::clock::Clock;
 use solana_sdk::compute_budget::ComputeBudgetInstruction;
@@ -34,6 +32,8 @@ use solana_sdk::native_token::LAMPORTS_PER_SOL;
 use solana_sdk::pubkey::Pubkey;
 use solana_sdk::signature::Keypair;
 use solana_sdk::signer::Signer;
+use steel::{AccountDeserialize, Discriminator, Numeric};
+use steel_fuzz::instruction_error;
 use steel_fuzz::{AdversarialSuite, FuzzEnv, PdaTarget, TxOutcome};
 
 pub const HEAVY_CU: u32 = 1_400_000;
@@ -119,7 +119,8 @@ fn build_lst_so() -> Result<PathBuf, String> {
 }
 
 fn build_stake_so() -> Result<PathBuf, String> {
-    let root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("ore-stake-{ORE_STAKE_REV}"));
+    let root =
+        PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("ore-stake-{ORE_STAKE_REV}"));
     let out_dir = root.join("deploy");
     let so_path = out_dir.join("ore_stake.so");
     if so_path.is_file() {
@@ -369,7 +370,10 @@ pub fn vault_stake_address() -> Pubkey {
 }
 
 pub fn vault_stake_tokens_address() -> Pubkey {
-    spl_associated_token_account::get_associated_token_address(&vault_stake_address(), &MINT_ADDRESS)
+    spl_associated_token_account::get_associated_token_address(
+        &vault_stake_address(),
+        &MINT_ADDRESS,
+    )
 }
 
 pub fn vault_seeds() -> Vec<Vec<u8>> {
@@ -401,12 +405,7 @@ impl Harness {
         let distributor = fund_keypair(&mut env);
         let distributor_ata = ensure_ore_ata(&mut env, &distributor.pubkey());
         if distributor_ore > 0 {
-            mint_ore_to(
-                &mut env,
-                &mint_authority,
-                &distributor_ata,
-                distributor_ore,
-            );
+            mint_ore_to(&mut env, &mint_authority, &distributor_ata, distributor_ore);
         }
 
         let mut users = Vec::with_capacity(user_count);
@@ -638,11 +637,7 @@ pub fn burn_store(env: &mut FuzzEnv, owner: &Keypair, amount: u64) {
     )
     .expect("burn ix");
     let outcome = env.execute_instruction(ix, &[owner]);
-    assert!(
-        outcome.is_ok(),
-        "burn failed: {:?}",
-        outcome.as_ref().err()
-    );
+    assert!(outcome.is_ok(), "burn failed: {:?}", outcome.as_ref().err());
 }
 
 pub fn donate_ore_to_vault(env: &mut FuzzEnv, authority: &Keypair, amount: u64) {

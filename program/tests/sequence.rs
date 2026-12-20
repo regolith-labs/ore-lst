@@ -180,12 +180,7 @@ fn generate_step(
                 let ata = common::ensure_ore_ata(env, &state.distributor.pubkey());
                 let bal = token_amount(env, &ata);
                 if bal < amount {
-                    common::mint_ore_to(
-                        env,
-                        &state.mint_authority,
-                        &ata,
-                        amount - bal + 5_000,
-                    );
+                    common::mint_ore_to(env, &state.mint_authority, &ata, amount - bal + 5_000);
                 }
                 let distributor = state.distributor.insecure_clone();
                 return Some(GeneratedStep {
