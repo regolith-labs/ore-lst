@@ -21,10 +21,11 @@ Verified with **Kani 0.68.0** (rustc nightly from `cargo kani setup`).
 From the workspace root:
 
 ```bash
-cargo kani -p ore-lst-api
+cargo kani -p ore-lst-api -j 4 --output-format=terse
 ```
 
-Harnesses live in `api/src/kani_proofs.rs`.
+Harnesses live in `api/src/kani_proofs.rs`. Domains live in the `kani::assume`
+lines and in the table below (not duplicated in harness doc comments).
 
 ## Reference oracle
 
@@ -58,53 +59,48 @@ the fixed-point value exceeds `u64::MAX`. Concrete extreme-ratio witnesses:
 | `calculate_redeem_amount(2, u64::MAX, 1)` | panic (`#[kani::should_panic]`) |
 
 For ratio `u64::MAX / 1`, `amount == 1` is the exact maximum that still fits.
-More generally, the non-fallback path is panic-free when
-`(amount as u128) * (numerator as u128) / (denominator as u128) ≤ u64::MAX`
-(mint numerator = supply, redeem numerator = balance). The 1:1 fallback
-(`balance == 0 || supply == 0`) never takes `from_fraction` and is panic-free
-over the full `u64` domain.
+The non-fallback path is proven panic-free only for inputs `≤ NUMERIC_AMOUNT_MAX`.
+The 1:1 fallback (`balance == 0 || supply == 0`) never takes `from_fraction`
+and is panic-free over the full `u64` domain.
 
-Release/`fixed` builds without `debug_assertions` may wrap instead of panic on
-the same overflow; the on-chain program does not change in this PR. Production
-wrap/unwrap also reject `amount > 0 && output == 0`.
+The `should_panic` witnesses hold only with debug assertions. Release builds,
+including the on-chain SBF build, wrap instead: `fixed` checks overflow with
+`debug_assert!`, which `overflow-checks = true` does not enable
+(`calculate_mint_amount(2, 1, u64::MAX)` returns `u64::MAX - 1` under `--release`).
 
 ## Harnesses
 
 | Harness | Property | `kani::assume` domain |
 |---|---|---|
 | `proof_mint_ok_at_u64_product_boundary` | Extreme mint ratio returns `u64::MAX` | concrete `(1, 1, u64::MAX)` |
-| `proof_mint_panics_above_u64_product_boundary` | One past boundary panics | concrete `(2, 1, u64::MAX)`; `should_panic` |
+| `proof_mint_panics_above_u64_product_boundary` | One past boundary panics (debug only) | concrete `(2, 1, u64::MAX)`; `should_panic` |
 | `proof_redeem_ok_at_u64_product_boundary` | Extreme redeem ratio returns `u64::MAX` | concrete `(1, u64::MAX, 1)` |
-| `proof_redeem_panics_above_u64_product_boundary` | One past boundary panics | concrete `(2, u64::MAX, 1)`; `should_panic` |
-| `proof_mint_no_panic_when_exact_fits_u64` | No panic when exact product fits (or fallback) | `≤ NUMERIC_AMOUNT_MAX`; exact-fits assume on non-fallback |
-| `proof_redeem_no_panic_when_exact_fits_u64` | Same for redeem | same |
+| `proof_redeem_panics_above_u64_product_boundary` | One past boundary panics (debug only) | concrete `(2, u64::MAX, 1)`; `should_panic` |
 | `proof_mint_fallback_one_to_one` | `balance == 0 \|\| supply == 0` ⇒ mint `== amount` | full `u64` |
 | `proof_redeem_fallback_one_to_one` | Same for redeem | full `u64` |
-| `proof_mint_zero_amount` | `amount == 0` ⇒ `0` | `balance, supply > 0`, `≤ NUMERIC_AMOUNT_MAX` |
-| `proof_redeem_zero_amount` | Same for redeem | same |
-| `proof_mint_leq_exact_floor` | `mint ≤ exact` and `exact - mint ≤ amount` | `≤ NUMERIC_AMOUNT_MAX`; `balance, supply > 0` |
-| `proof_redeem_leq_exact_floor` | `redeem ≤ exact` and `exact - redeem ≤ amount` | same |
-| `proof_mint_leq_amount_when_supply_leq_balance` | `0 < supply ≤ balance` ⇒ `mint ≤ amount` | `≤ NUMERIC_AMOUNT_MAX` |
-| `proof_redeem_leq_balance_when_supply_leq_balance` | same pool + `amount ≤ supply` ⇒ `redeem ≤ balance` | same |
-| `proof_roundtrip_never_profits` | `redeem(mint, balance+amount, supply+mint) ≤ amount` | `≤ MULTI_CALL_AMOUNT_MAX`; no add overflow; well-formed vault (`0/0` or both `> 0`) |
+| `proof_mint_leq_exact_floor` | `mint ≤ exact` and `exact - mint ≤ 1` | `≤ NUMERIC_AMOUNT_MAX`; `balance, supply > 0` |
+| `proof_redeem_leq_exact_floor` | `redeem ≤ exact` and `exact - redeem ≤ 1` | same |
+| `proof_roundtrip_never_profits` | `redeem(mint, balance+amount, supply+mint) ≤ amount` | `balance + amount ≤ 32`, `supply + amount ≤ 32`; `0/0` or both `> 0` |
 | `proof_mint_mono_in_amount` | `amount1 ≤ amount2` ⇒ mint non-decreasing | `≤ MULTI_CALL_AMOUNT_MAX`; `balance, supply > 0` |
 | `proof_redeem_mono_in_amount` | Same for redeem | same |
-| `proof_full_supply_redeem_leq_balance` | `redeem(supply, balance, supply) ≤ balance` | `≤ NUMERIC_AMOUNT_MAX`; `balance > 0`, `supply > 0` |
+
+`leq_exact_floor` with the fallback proofs also covers no-panic, `amount == 0`,
+`mint ≤ amount` when `supply ≤ balance`, and `redeem ≤ balance` when
+`amount ≤ supply` (including full-supply redeem).
 
 ## Edge cases (documented, not weakened away)
 
 - **`balance > 0 && supply == 0` round-trip:** the 1:1 mint fallback ignores
   existing stake, so `redeem(mint, balance+amount, supply+mint)` can exceed
   `amount` (Kani CE: `amount=1, balance=1, supply=0` → redeemed `2`).
-  `proof_roundtrip_never_profits` assumes a well-formed vault (`0/0` or both
-  positive). Unreachable via normal wrap/unwrap construction.
-- **Full-supply redeem with `balance == 0`:** fallback returns `supply`, which
-  exceeds an empty stake. `proof_full_supply_redeem_leq_balance` assumes
-  `balance > 0`.
+  `proof_roundtrip_never_profits` excludes this state. It is reachable: wrap 3
+  at `0/0`, compound 7 yield, unwrap all 3 → `balance=1, supply=0` (rounding
+  dust); a donation plus permissionless Compound also gets there. The next
+  depositor captures orphaned stake; no stORE holder loses ORE.
 - **Fixed-point shortfall:** production computes `amount * (numerator / denominator)`
   in `I80F48`, not `(amount * numerator) / denominator` in integers. Truncating
   the ratio first can make the result strictly smaller than the `u128` oracle.
-  Under `NUMERIC_AMOUNT_MAX`, harnesses prove the shortfall is at most `amount`.
+  Under `NUMERIC_AMOUNT_MAX`, harnesses prove the shortfall is at most 1.
   Pool-favoring (`≤` oracle) is the solvency-relevant direction.
 
 ## Notes
