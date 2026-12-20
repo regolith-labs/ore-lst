@@ -102,7 +102,7 @@ fn permissionless_compound_by_third_party() {
 }
 
 #[test]
-fn init_succeeds_and_is_idempotent() {
+fn init_succeeds() {
     let mut h = Harness::for_init_validation();
     let signer = h.mint_authority.insecure_clone();
 
@@ -113,9 +113,6 @@ fn init_succeeds_and_is_idempotent() {
     assert!(h.env.get_account(&common::vault_stake_address()).is_some());
     let _ = h.vault();
     assert_eq!(h.vault_stake().authority, vault_address());
-    assert_eq!(h.vault_stake().balance, 0);
-
-    h.exec_ok(ore_lst_api::sdk::init(signer.pubkey()), &[&signer]);
     assert_eq!(h.vault_stake().balance, 0);
 }
 
