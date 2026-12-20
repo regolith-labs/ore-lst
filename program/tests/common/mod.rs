@@ -59,23 +59,22 @@ pub fn deploy_programs(env: &mut FuzzEnv) {
 }
 
 fn install_noop_metadata(env: &mut FuzzEnv) {
+    // litesvm 0.5.0 `add_builtin` caches the entrypoint, then panics storing a
+    // bpf_loader-owned account, so the native_loader account is set here instead.
     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         env.svm_mut()
             .add_builtin(mpl_token_metadata::ID, NoopMetadata::vm);
     }));
-    let account = env.get_account(&mpl_token_metadata::ID);
-    if account.as_ref().map(|a| a.executable) != Some(true) {
-        env.set_account(
-            mpl_token_metadata::ID,
-            Account {
-                lamports: 1,
-                data: b"ore-lst-noop-metadata".to_vec(),
-                owner: native_loader::id(),
-                executable: true,
-                rent_epoch: 0,
-            },
-        );
-    }
+    env.set_account(
+        mpl_token_metadata::ID,
+        Account {
+            lamports: 1,
+            data: b"ore-lst-noop-metadata".to_vec(),
+            owner: native_loader::id(),
+            executable: true,
+            rent_epoch: 0,
+        },
+    );
 }
 
 fn resolve_lst_so() -> PathBuf {
