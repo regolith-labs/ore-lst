@@ -25,7 +25,7 @@ cargo kani -p ore-lst-api -j 4 --output-format=terse
 ```
 
 Harnesses live in `api/src/kani_proofs.rs`. Domains live in the `kani::assume`
-lines and in the table below (not duplicated in harness doc comments).
+lines and in the table below.
 
 ## Reference oracle
 
@@ -84,9 +84,10 @@ including the on-chain SBF build, wrap instead: `fixed` checks overflow with
 | `proof_mint_mono_in_amount` | `amount1 ≤ amount2` ⇒ mint non-decreasing | `≤ MULTI_CALL_AMOUNT_MAX`; `balance, supply > 0` |
 | `proof_redeem_mono_in_amount` | Same for redeem | same |
 
-`leq_exact_floor` with the fallback proofs also covers no-panic, `amount == 0`,
-`mint ≤ amount` when `supply ≤ balance`, and `redeem ≤ balance` when
-`amount ≤ supply` (including full-supply redeem).
+For `balance, supply > 0`, `leq_exact_floor` also covers no-panic,
+`amount == 0`, `mint ≤ amount` when `supply ≤ balance`, and `redeem ≤ balance`
+when `amount ≤ supply` (including full-supply redeem). The fallback does not:
+`balance == 0` redeems 1:1, so `calculate_redeem_amount(supply, 0, supply) == supply`.
 
 ## Edge cases (documented, not weakened away)
 
