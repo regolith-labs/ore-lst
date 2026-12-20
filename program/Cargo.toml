@@ -17,6 +17,12 @@ name = "ore_lst"
 [features]
 default = []
 
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = [
+    'cfg(target_os, values("solana"))',
+    'cfg(feature, values("custom-heap", "custom-panic"))',
+] }
+
 [dependencies]
 mpl-token-metadata.workspace = true
 ore-lst-api.workspace = true
@@ -27,4 +33,18 @@ solana-security-txt.workspace = true
 spl-token.workspace = true
 spl-associated-token-account.workspace = true
 steel.workspace = true
+
+[dev-dependencies]
+bytemuck.workspace = true
+mpl-token-metadata.workspace = true
+ore-lst-api.workspace = true
+ore-mint-api.workspace = true
+ore-stake-api.workspace = true
+solana-program.workspace = true
+solana-program-runtime = "~2.1.10"
+solana-sdk.workspace = true
+spl-associated-token-account.workspace = true
+spl-token.workspace = true
+steel.workspace = true
+steel-fuzz = "4.0.9"
 
