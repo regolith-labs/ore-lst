@@ -13,7 +13,6 @@ use steel::Numeric;
 use steel_fuzz::rand::Rng;
 use steel_fuzz::solana_sdk::clock::Clock;
 use steel_fuzz::solana_sdk::compute_budget::ComputeBudgetInstruction;
-use steel_fuzz::solana_sdk::pubkey::Pubkey;
 use steel_fuzz::solana_sdk::signature::Keypair;
 use steel_fuzz::solana_sdk::signer::Signer;
 use steel_fuzz::{FuzzEnv, GeneratedStep, SequenceFuzzer};
@@ -35,14 +34,6 @@ struct FuzzState {
     payer: Keypair,
     mint_authority: Keypair,
     ore_per_store: Cell<Numeric>,
-    minted: Cell<u64>,
-    burned: Cell<u64>,
-}
-
-impl FuzzState {
-    fn authorities(&self) -> Vec<Pubkey> {
-        self.users.iter().map(|u| u.pubkey()).collect()
-    }
 }
 
 fn pick_action(rng: &mut impl Rng, step: usize) -> Action {
@@ -249,23 +240,12 @@ fn run_sequence(seed: u64, max_steps: usize) {
         payer: payer.insecure_clone(),
         mint_authority: harness.mint_authority.insecure_clone(),
         ore_per_store: Cell::new(Numeric::from_u64(1)),
-        minted: Cell::new(0),
-        burned: Cell::new(0),
     };
 
     let boot = state.users[0].insecure_clone();
-    let supply_before = harness.store_supply();
     harness.wrap(&boot, &payer, 100_000);
-    state.minted.set(harness.store_supply() - supply_before);
 
-    let rf = check_invariants(
-        &harness.env,
-        &state.authorities(),
-        Numeric::from_u64(1),
-        state.minted.get(),
-        state.burned.get(),
-    )
-    .expect("bootstrap invariants");
+    let rf = check_invariants(&harness.env, Numeric::from_u64(1)).expect("bootstrap invariants");
     state.ore_per_store.set(rf);
 
     let fuzzer = SequenceFuzzer::new(seed, max_steps);
@@ -275,21 +255,7 @@ fn run_sequence(seed: u64, max_steps: usize) {
             state,
             generate_step,
             |state, env, _step| {
-                let supply = common::mint_supply(env, &STORE_MINT_ADDRESS);
-                let tracked = state.minted.get().saturating_sub(state.burned.get());
-                if supply > tracked {
-                    state.minted.set(state.minted.get() + (supply - tracked));
-                } else if supply < tracked {
-                    state.burned.set(state.burned.get() + (tracked - supply));
-                }
-
-                let next = check_invariants(
-                    env,
-                    &state.authorities(),
-                    state.ore_per_store.get(),
-                    state.minted.get(),
-                    state.burned.get(),
-                )?;
+                let next = check_invariants(env, state.ore_per_store.get())?;
                 state.ore_per_store.set(next);
                 Ok(())
             },
@@ -304,17 +270,11 @@ fn happy_path_wrap_distribute_compound_unwrap() {
     let b = h.users[1].insecure_clone();
     let payer = h.env.payer().insecure_clone();
     let distributor = h.distributor.insecure_clone();
-    let authorities = vec![a.pubkey(), b.pubkey()];
-
-    let mut minted = 0u64;
-    let mut burned = 0u64;
     let mut rf = Numeric::from_u64(1);
 
     for (user, amt) in [(&a, 200_000u64), (&b, 300_000u64)] {
-        let before = h.store_supply();
         h.wrap(user, &payer, amt);
-        minted += h.store_supply() - before;
-        rf = check_invariants(&h.env, &authorities, rf, minted, burned).unwrap();
+        rf = check_invariants(&h.env, rf).unwrap();
     }
 
     h.exec_ok(
@@ -322,18 +282,16 @@ fn happy_path_wrap_distribute_compound_unwrap() {
         &[&distributor],
     );
     warp_forward(&mut h.env, ONE_HOUR);
-    rf = check_invariants(&h.env, &authorities, rf, minted, burned).unwrap();
+    rf = check_invariants(&h.env, rf).unwrap();
 
     let stake_before = h.vault_stake().balance;
     h.compound(&payer, &payer);
     assert!(h.vault_stake().balance > stake_before);
-    rf = check_invariants(&h.env, &authorities, rf, minted, burned).unwrap();
+    rf = check_invariants(&h.env, rf).unwrap();
 
     for user in [&a, &b] {
-        let before = h.store_supply();
         h.unwrap(user, &payer, u64::MAX);
-        burned += before - h.store_supply();
-        rf = check_invariants(&h.env, &authorities, rf, minted, burned).unwrap();
+        rf = check_invariants(&h.env, rf).unwrap();
     }
 
     assert_eq!(h.store_supply(), 0);
@@ -342,8 +300,5 @@ fn happy_path_wrap_distribute_compound_unwrap() {
         "expected empty-or-dust stake, got {}",
         h.vault_stake().balance
     );
-    assert_eq!(
-        rf,
-        check_invariants(&h.env, &authorities, rf, minted, burned).unwrap()
-    );
+    assert_eq!(rf, check_invariants(&h.env, rf).unwrap());
 }

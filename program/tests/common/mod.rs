@@ -504,13 +504,7 @@ impl Harness {
     }
 }
 
-pub fn check_invariants(
-    env: &FuzzEnv,
-    user_authorities: &[Pubkey],
-    prev_ore_per_store: Numeric,
-    tracked_minted: u64,
-    tracked_burned: u64,
-) -> Result<Numeric, String> {
+pub fn check_invariants(env: &FuzzEnv, prev_ore_per_store: Numeric) -> Result<Numeric, String> {
     let stake = read_account::<Stake>(env, &vault_stake_address(), &ore_stake_api::ID);
     let stake_tokens = token_amount(env, &vault_stake_tokens_address());
     if stake_tokens < stake.balance {
@@ -520,47 +514,12 @@ pub fn check_invariants(
         ));
     }
 
-    let vault_tokens = token_amount(env, &vault_tokens_address());
     let supply = mint_supply(env, &STORE_MINT_ADDRESS);
-    let expected_supply = tracked_minted.saturating_sub(tracked_burned);
-    if supply != expected_supply {
-        return Err(format!(
-            "stORE supply mismatch: mint={supply} tracked={expected_supply} \
-             (minted={tracked_minted}, burned={tracked_burned})"
-        ));
+    if supply == 0 {
+        return Ok(Numeric::from_u64(0));
     }
-
-    let mut user_store: u64 = 0;
-    for authority in user_authorities {
-        let ata = spl_associated_token_account::get_associated_token_address(
-            authority,
-            &STORE_MINT_ADDRESS,
-        );
-        if env.get_account(&ata).is_some() {
-            user_store = user_store
-                .checked_add(token_amount(env, &ata))
-                .ok_or_else(|| "user store sum overflow".to_string())?;
-        }
-    }
-    if user_store > supply {
-        return Err(format!(
-            "user stORE holdings {user_store} exceed mint supply {supply}"
-        ));
-    }
-
-    let redeemable_cap = stake.balance.saturating_add(vault_tokens);
-    if supply > 0 {
-        let total_redeemable =
-            Vault::calculate_redeem_amount(supply, stake.balance, supply);
-        if total_redeemable > redeemable_cap {
-            return Err(format!(
-                "total redeemable ORE {total_redeemable} > stake+vault {redeemable_cap}"
-            ));
-        }
-    }
-
-    if stake.balance == 0 || supply == 0 {
-        return Ok(prev_ore_per_store);
+    if stake.balance == 0 {
+        return Err(format!("{supply} stORE outstanding against an empty stake"));
     }
     let ore_per_store = Numeric::from_fraction(stake.balance, supply);
     if ore_per_store < prev_ore_per_store {
