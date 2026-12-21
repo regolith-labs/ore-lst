@@ -21,6 +21,11 @@ ORE liquid staking token (stORE).
 - [`Vault`](api/src/state/vault.rs) - The program authority for minting stORE.
 
 
+## Formal Verification
+
+- [`Formal Verification Report`](docs/formal-verification-report.pdf) – Covers the 11 Kani formal verification proofs in `ore-lst-api` and the `steel-fuzz` LiteSVM adversarial and invariant test suite for `ore-lst-program`.
+- [`Kani Proofs`](api/KANI.md) – Harnesses, solver domains, and local reproduction commands.
+
 ## Tests
 
 To run the test suite, use the Solana toolchain: 
