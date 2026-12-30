@@ -25,7 +25,8 @@ ORE liquid staking token (stORE).
 
 - [`Formal Verification Report`](docs/formal-verification-report.pdf) – Covers the 11 Kani formal verification proofs in `ore-lst-api` and the `steel-fuzz` LiteSVM adversarial and invariant test suite for `ore-lst-program`.
 - [`Kani Proofs`](api/KANI.md) – Harnesses, solver domains, and local reproduction commands.
-- Build the report PDF: `python3 -m weasyprint docs/formal-verification-report.html docs/formal-verification-report.pdf` (WeasyPrint 70.0).
+
+Build the report PDF with `python3 -m weasyprint docs/formal-verification-report.html docs/formal-verification-report.pdf`. Requires `pip install weasyprint==70.0` and the Pango system libraries.
 
 ## Tests
 

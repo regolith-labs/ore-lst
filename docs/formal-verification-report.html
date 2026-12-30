@@ -7,7 +7,6 @@
   <meta name="description" content="Two-layer verification of the ORE LST Solana program: 11 Kani formal verification proofs on ore-lst-api vault pricing math and 37 steel-fuzz LiteSVM adversarial and invariant tests on compiled ore_lst.so and ore_stake.so binaries.">
   <meta name="keywords" content="ORE, ORE LST, stORE, Regolith Labs, Steel, Kani, steel-fuzz, LiteSVM, Solana, Formal Verification, Fuzzing">
   <style>
-    @font-face { font-family: Inter; src: url("fonts/Inter-Regular.ttf"); font-weight: 400; }
     @font-face { font-family: Inter; src: url("fonts/Inter-SemiBold.ttf"); font-weight: 600; }
     @font-face { font-family: Inter; src: url("fonts/Inter-Bold.ttf"); font-weight: 700; }
     @font-face { font-family: "IBM Plex Sans"; src: url("fonts/IBMPlexSans-Regular.ttf"); font-weight: 400; }
@@ -48,6 +47,11 @@
       font-family: "IBM Plex Mono", monospace;
       font-size: 0.92em;
       color: #0f172a;
+    }
+    code {
+      background: #f1f5f9;
+      border-radius: 3px;
+      padding: 0 3px;
     }
     .page { break-after: page; }
     .page:last-child { break-after: auto; }
@@ -259,6 +263,7 @@
       border-bottom: 1px solid #e2e8f0;
     }
     .page.compact td { padding: 3px 6px; font-size: 10px; }
+    .page.compact td.layer, .page.compact td.status { white-space: nowrap; }
     .page.compact h2.sec { margin-bottom: 6px; }
     .page.compact .lede { margin-bottom: 6px; }
     .page.compact pre.cmds { margin: 6px 0 8px; padding: 8px 10px; }
@@ -525,7 +530,7 @@
     <li><strong>Stake solvency:</strong> Backing ORE tokens in the stake vault always satisfy <code>stake_tokens &gt;= stake.balance</code>, and stORE supply is never non-zero against an empty stake account.</li>
     <li><strong>Non-decreasing exchange rate:</strong> The vault's ORE-per-stORE ratio never decreases across wraps, unwraps, distributions, compounds, or clock warps. When total stORE supply returns to zero, <code>check_invariants</code> records the tracked rate as <code>0</code>.</li>
   </ul>
-  <p class="note">Round-trip non-profitability (instant <code>Wrap</code> → <code>Unwrap</code> without intervening staking yield never extracts more ORE than deposited) is not part of the per-step invariant check. It is covered by the Kani harness <code>proof_roundtrip_never_profits</code> and by the fixed LiteSVM test <code>round_trip_never_extracts_more_ore_than_deposited_without_yield</code>.</p>
+  <p class="note">Round-trip non-profitability is covered by <code>proof_roundtrip_never_profits</code> and the fixed LiteSVM test <code>round_trip_never_extracts_more_ore_than_deposited_without_yield</code>.</p>
 
   <div class="panel">
     <h3>LIVE CROSS-PROGRAM CPI HARNESS &amp; BUILD HYGIENE</h3>
@@ -548,56 +553,56 @@
     <tbody>
       <tr>
         <td><strong>Rounding &amp; extraction exploits</strong></td>
-        <td><code>ore-lst-api</code></td>
-        <td><span class="pill g">Proven (Kani)</span></td>
+        <td class="layer"><code>ore-lst-api</code></td>
+        <td class="status"><span class="pill g">Proven (Kani)</span></td>
         <td><code>proof_mint_leq_exact_floor</code>, <code>proof_redeem_leq_exact_floor</code>: result &lt;= exact <code>u128</code> floor, shortfall &lt;= 1 (<code>&lt;= 64</code>).</td>
       </tr>
       <tr>
         <td><strong>Round-trip arbitrage</strong></td>
-        <td><code>api + .so</code></td>
-        <td><span class="pill t">Proven + Fuzzed</span></td>
-        <td><code>proof_roundtrip_never_profits</code> (well-formed vault <code>&lt;= 32</code>), plus api unit tests and <code>edge_cases</code> round-trip test. Sequence per-step checks do not test round trips.</td>
+        <td class="layer"><code>api + .so</code></td>
+        <td class="status"><span class="pill t">Proven + Tested</span></td>
+        <td><code>proof_roundtrip_never_profits</code> (well-formed vault <code>&lt;= 32</code>), plus api unit tests and <code>edge_cases</code> round-trip test.</td>
       </tr>
       <tr>
         <td><strong>Exchange-rate monotonicity regressions</strong></td>
-        <td><code>api + .so</code></td>
-        <td><span class="pill t">Proven + Fuzzed</span></td>
-        <td><code>proof_mint_mono_in_amount</code>, <code>proof_redeem_mono_in_amount</code> (<code>&lt;= 32</code>) plus per-step non-decreasing ratio check in <code>sequence</code>.</td>
+        <td class="layer"><code>api + .so</code></td>
+        <td class="status"><span class="pill t">Proven + Fuzzed</span></td>
+        <td>Per-step <code>sequence</code> check: ORE-per-stORE never decreases. <code>proof_mint_mono_in_amount</code>, <code>proof_redeem_mono_in_amount</code> (<code>&lt;= 32</code>) prove mint and redeem output is non-decreasing in amount for a fixed pool.</td>
       </tr>
       <tr>
         <td><strong>1:1 fallback regressions</strong></td>
-        <td><code>ore-lst-api</code></td>
-        <td><span class="pill g">Proven (Kani)</span></td>
+        <td class="layer"><code>ore-lst-api</code></td>
+        <td class="status"><span class="pill g">Proven (Kani)</span></td>
         <td><code>proof_mint_fallback_one_to_one</code>, <code>proof_redeem_fallback_one_to_one</code> across full <code>u64</code> when <code>balance == 0 || supply == 0</code>.</td>
       </tr>
       <tr>
         <td><strong>Fake PDA, wrong owner, or missing signer</strong></td>
-        <td><code>ore-lst-program</code></td>
-        <td><span class="pill b">Fuzzed (LiteSVM)</span></td>
+        <td class="layer"><code>ore-lst-program</code></td>
+        <td class="status"><span class="pill b">Fuzzed (LiteSVM)</span></td>
         <td><code>adversarial</code> (6): non-canonical bumps, forged PDAs, wrong owners, uninitialized accounts, omitted signer on <code>Init</code>, omitted signer/payer on <code>Wrap</code>, <code>Unwrap</code>, and <code>Compound</code>.</td>
       </tr>
       <tr>
         <td><strong>Mint, token, stake, or program substitutions</strong></td>
-        <td><code>ore-lst-program</code></td>
-        <td><span class="pill b">Fuzzed (LiteSVM)</span></td>
+        <td class="layer"><code>ore-lst-program</code></td>
+        <td class="status"><span class="pill b">Fuzzed (LiteSVM)</span></td>
         <td><code>substitutions</code> (8): fake ORE/stORE mints, foreign user/stake accounts, wrong treasury, vesting, token, stake, or metadata programs.</td>
       </tr>
       <tr>
         <td><strong>Dust, zero-amount, clamping, &amp; donations</strong></td>
-        <td><code>ore-lst-program</code></td>
-        <td><span class="pill b">Fuzzed (LiteSVM)</span></td>
+        <td class="layer"><code>ore-lst-program</code></td>
+        <td class="status"><span class="pill b">Fuzzed (LiteSVM)</span></td>
         <td><code>edge_cases</code> (11): zero-amount no-op, balance clamping, <code>OutputZero</code> dust guard, full exit/re-wrap, ORE donation sweep, stORE burn, <code>supply &gt; balance</code>.</td>
       </tr>
       <tr>
         <td><strong>Cross-program CPI drift with <code>ore-stake</code></strong></td>
-        <td><code>ore-lst-program</code></td>
-        <td><span class="pill b">Fuzzed (LiteSVM)</span></td>
+        <td class="layer"><code>ore-lst-program</code></td>
+        <td class="status"><span class="pill b">Fuzzed (LiteSVM)</span></td>
         <td>Live CPIs against compiled <code>ore_stake.so</code> (<code>106c6cf</code>) in <code>lifecycle</code> (6) and <code>sequence</code> (6) checking stake solvency and yield compounding.</td>
       </tr>
       <tr>
         <td><strong>Orphaned dust &amp; extreme fixed-point overflow</strong></td>
-        <td>Documented</td>
-        <td><span class="pill o">Bounded / Known</span></td>
+        <td class="layer">Documented</td>
+        <td class="status"><span class="pill o">Bounded / Known</span></td>
         <td>Reachable <code>balance &gt; 0 &amp;&amp; supply == 0</code> dust goes to next depositor (no holder loss); extreme-ratio overflow panics in debug/Kani and wraps in release/sBPF.</td>
       </tr>
     </tbody>
