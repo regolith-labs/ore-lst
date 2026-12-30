@@ -43,16 +43,15 @@
       font-size: 12px;
       line-height: 1.38;
     }
-    code, .mono {
+    code {
       font-family: "IBM Plex Mono", monospace;
       font-size: 0.92em;
       color: #0f172a;
-    }
-    code {
       background: #f1f5f9;
       border-radius: 3px;
       padding: 0 3px;
     }
+    code.nw { white-space: nowrap; }
     .page { break-after: page; }
     .page:last-child { break-after: auto; }
 
@@ -263,7 +262,8 @@
       border-bottom: 1px solid #e2e8f0;
     }
     .page.compact td { padding: 3px 6px; font-size: 10px; }
-    .page.compact td.layer, .page.compact td.status { white-space: nowrap; }
+    .page.compact td.lyr, .page.compact td.status { white-space: nowrap; }
+    th.suite-h { white-space: nowrap; }
     .page.compact h2.sec { margin-bottom: 6px; }
     .page.compact .lede { margin-bottom: 6px; }
     .page.compact pre.cmds { margin: 6px 0 8px; padding: 8px 10px; }
@@ -408,7 +408,7 @@
     <div class="caption">Figure 1: Separation between pure Rust vault pricing verified by Kani and compiled sBPF runtime behavior tested by steel-fuzz.</div>
   </div>
 
-  <p class="body">Unlike programs that inline pricing arithmetic inside instruction handlers, <code>ore-lst</code> already kept both exchange-rate formulas—<code>Vault::calculate_mint_amount</code> and <code>Vault::calculate_redeem_amount</code>—as pure functions in <code>api/src/state/vault.rs</code>, cleanly isolated from Solana accounts and CPIs. No <code>program/</code>-to-<code>api/</code> extraction refactor was required: both verification suites landed in PRs #8 and #9 with zero changes to production source files, leaving <code>ore-lst-api</code> v0.3.3 signatures and the compiled <code>ore_lst.so</code> binary byte-identical.</p>
+  <p class="body">Unlike programs that inline pricing arithmetic inside instruction handlers, <code>ore-lst</code> already kept both exchange-rate formulas—<code>Vault::calculate_mint_amount</code> and <code>Vault::calculate_redeem_amount</code>—as pure functions in <code class="nw">api/src/state/vault.rs</code>, cleanly isolated from Solana accounts and CPIs. No <code>program/</code>-to-<code>api/</code> extraction refactor was required: both verification suites landed in PRs #8 and #9 with zero changes to production source files, leaving <code class="nw">ore-lst-api</code> v0.3.3 signatures and the compiled <code>ore_lst.so</code> binary byte-identical.</p>
 </section>
 
 <section class="page">
@@ -494,7 +494,7 @@
 
   <table>
     <thead>
-      <tr><th>LITESVM SUITE</th><th>TESTS</th><th>WHAT IT VERIFIES ON COMPILED ore_lst.so + ore_stake.so</th></tr>
+      <tr><th class="suite-h">LITESVM SUITE</th><th>TESTS</th><th>WHAT IT VERIFIES ON COMPILED ore_lst.so + ore_stake.so</th></tr>
     </thead>
     <tbody>
       <tr>
@@ -553,55 +553,55 @@
     <tbody>
       <tr>
         <td><strong>Rounding &amp; extraction exploits</strong></td>
-        <td class="layer"><code>ore-lst-api</code></td>
+        <td class="lyr"><code>ore-lst-api</code></td>
         <td class="status"><span class="pill g">Proven (Kani)</span></td>
         <td><code>proof_mint_leq_exact_floor</code>, <code>proof_redeem_leq_exact_floor</code>: result &lt;= exact <code>u128</code> floor, shortfall &lt;= 1 (<code>&lt;= 64</code>).</td>
       </tr>
       <tr>
         <td><strong>Round-trip arbitrage</strong></td>
-        <td class="layer"><code>api + .so</code></td>
+        <td class="lyr"><code>api + .so</code></td>
         <td class="status"><span class="pill t">Proven + Tested</span></td>
         <td><code>proof_roundtrip_never_profits</code> (well-formed vault <code>&lt;= 32</code>), plus api unit tests and <code>edge_cases</code> round-trip test.</td>
       </tr>
       <tr>
         <td><strong>Exchange-rate monotonicity regressions</strong></td>
-        <td class="layer"><code>api + .so</code></td>
+        <td class="lyr"><code>api + .so</code></td>
         <td class="status"><span class="pill t">Proven + Fuzzed</span></td>
-        <td>Per-step <code>sequence</code> check: ORE-per-stORE never decreases. <code>proof_mint_mono_in_amount</code>, <code>proof_redeem_mono_in_amount</code> (<code>&lt;= 32</code>) prove mint and redeem output is non-decreasing in amount for a fixed pool.</td>
+        <td>Per-step <code>sequence</code> check: ORE-per-stORE never decreases. <code>proof_mint_leq_exact_floor</code>, <code>proof_redeem_leq_exact_floor</code> (<code>&lt;= 64</code>): rounding favors the pool, so a single mint or redeem cannot lower balance / supply.</td>
       </tr>
       <tr>
         <td><strong>1:1 fallback regressions</strong></td>
-        <td class="layer"><code>ore-lst-api</code></td>
+        <td class="lyr"><code>ore-lst-api</code></td>
         <td class="status"><span class="pill g">Proven (Kani)</span></td>
         <td><code>proof_mint_fallback_one_to_one</code>, <code>proof_redeem_fallback_one_to_one</code> across full <code>u64</code> when <code>balance == 0 || supply == 0</code>.</td>
       </tr>
       <tr>
         <td><strong>Fake PDA, wrong owner, or missing signer</strong></td>
-        <td class="layer"><code>ore-lst-program</code></td>
+        <td class="lyr"><code>ore-lst-program</code></td>
         <td class="status"><span class="pill b">Fuzzed (LiteSVM)</span></td>
         <td><code>adversarial</code> (6): non-canonical bumps, forged PDAs, wrong owners, uninitialized accounts, omitted signer on <code>Init</code>, omitted signer/payer on <code>Wrap</code>, <code>Unwrap</code>, and <code>Compound</code>.</td>
       </tr>
       <tr>
         <td><strong>Mint, token, stake, or program substitutions</strong></td>
-        <td class="layer"><code>ore-lst-program</code></td>
+        <td class="lyr"><code>ore-lst-program</code></td>
         <td class="status"><span class="pill b">Fuzzed (LiteSVM)</span></td>
         <td><code>substitutions</code> (8): fake ORE/stORE mints, foreign user/stake accounts, wrong treasury, vesting, token, stake, or metadata programs.</td>
       </tr>
       <tr>
         <td><strong>Dust, zero-amount, clamping, &amp; donations</strong></td>
-        <td class="layer"><code>ore-lst-program</code></td>
+        <td class="lyr"><code>ore-lst-program</code></td>
         <td class="status"><span class="pill b">Fuzzed (LiteSVM)</span></td>
         <td><code>edge_cases</code> (11): zero-amount no-op, balance clamping, <code>OutputZero</code> dust guard, full exit/re-wrap, ORE donation sweep, stORE burn, <code>supply &gt; balance</code>.</td>
       </tr>
       <tr>
         <td><strong>Cross-program CPI drift with <code>ore-stake</code></strong></td>
-        <td class="layer"><code>ore-lst-program</code></td>
+        <td class="lyr"><code>ore-lst-program</code></td>
         <td class="status"><span class="pill b">Fuzzed (LiteSVM)</span></td>
         <td>Live CPIs against compiled <code>ore_stake.so</code> (<code>106c6cf</code>) in <code>lifecycle</code> (6) and <code>sequence</code> (6) checking stake solvency and yield compounding.</td>
       </tr>
       <tr>
         <td><strong>Orphaned dust &amp; extreme fixed-point overflow</strong></td>
-        <td class="layer">Documented</td>
+        <td class="lyr">Documented</td>
         <td class="status"><span class="pill o">Bounded / Known</span></td>
         <td>Reachable <code>balance &gt; 0 &amp;&amp; supply == 0</code> dust goes to next depositor (no holder loss); extreme-ratio overflow panics in debug/Kani and wraps in release/sBPF.</td>
       </tr>
