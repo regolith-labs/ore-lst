@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Formal Verification of ORE LST Program</title>
+  <meta name="author" content="Regolith Labs">
+  <meta name="description" content="Two-layer verification of the ORE LST Solana program: 11 Kani formal verification proofs on ore-lst-api vault pricing math and 37 steel-fuzz LiteSVM adversarial and invariant tests on compiled ore_lst.so and ore_stake.so binaries.">
+  <meta name="keywords" content="ORE, ORE LST, stORE, Regolith Labs, Steel, Kani, steel-fuzz, LiteSVM, Solana, Formal Verification, Fuzzing">
+  <style>
+    @font-face { font-family: Inter; src: url("fonts/Inter-Regular.ttf"); font-weight: 400; }
+    @font-face { font-family: Inter; src: url("fonts/Inter-SemiBold.ttf"); font-weight: 600; }
+    @font-face { font-family: Inter; src: url("fonts/Inter-Bold.ttf"); font-weight: 700; }
+    @font-face { font-family: "IBM Plex Sans"; src: url("fonts/IBMPlexSans-Regular.ttf"); font-weight: 400; }
+    @font-face { font-family: "IBM Plex Sans"; src: url("fonts/IBMPlexSans-SemiBold.ttf"); font-weight: 600; }
+    @font-face { font-family: "IBM Plex Sans"; src: url("fonts/IBMPlexSans-Bold.ttf"); font-weight: 700; }
+    @font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-Regular.ttf"); font-weight: 400; }
+    @font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-Medium.ttf"); font-weight: 500; }
+    @font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-SemiBold.ttf"); font-weight: 600; }
+    @font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-Bold.ttf"); font-weight: 700; }
+
+    @page {
+      size: letter;
+      margin: 0.62in 0.62in 0.58in 0.62in;
+      @bottom-left {
+        content: "Regolith Labs · Formal Verification of ORE LST Program";
+        font-family: "IBM Plex Sans", sans-serif;
+        font-size: 9px;
+        color: #64748b;
+      }
+      @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: "IBM Plex Sans", sans-serif;
+        font-size: 9px;
+        font-weight: 600;
+        color: #475569;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: "IBM Plex Sans", sans-serif;
+      color: #334155;
+      font-size: 12px;
+      line-height: 1.38;
+    }
+    code, .mono {
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 0.92em;
+      color: #0f172a;
+    }
+    .page { break-after: page; }
+    .page:last-child { break-after: auto; }
+
+    .masthead {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      border-bottom: 2.5px solid #0f172a;
+      padding-bottom: 8px;
+      margin-bottom: 16px;
+    }
+    .masthead .brand {
+      font-family: Inter, sans-serif;
+      font-weight: 700;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: #0f172a;
+    }
+    .masthead .brand span { color: #b45309; padding: 0 4px; }
+    .masthead .date {
+      font-family: "IBM Plex Mono", monospace;
+      font-weight: 500;
+      font-size: 10px;
+      color: #475569;
+      letter-spacing: 0.04em;
+    }
+
+    h1 {
+      font-family: Inter, sans-serif;
+      font-weight: 700;
+      font-size: 28px;
+      line-height: 1.15;
+      color: #0f172a;
+      margin: 0 0 8px;
+    }
+    .lede { color: #475569; font-size: 13px; margin: 0 0 14px; }
+
+    .metrics {
+      display: flex;
+      gap: 8px;
+      margin: 0 0 12px;
+    }
+    .metric {
+      flex: 1;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px 10px 9px;
+      background: #fff;
+    }
+    .metric .n {
+      font-family: Inter, sans-serif;
+      font-weight: 700;
+      font-size: 20px;
+      color: #0f172a;
+      line-height: 1.1;
+    }
+    .metric .k {
+      font-family: "IBM Plex Sans", sans-serif;
+      font-weight: 600;
+      font-size: 11px;
+      color: #1e293b;
+      margin-top: 3px;
+    }
+    .metric .s { font-size: 10px; color: #64748b; margin-top: 2px; }
+    .metric.g { border-top: 3px solid #059669; }
+    .metric.b { border-top: 3px solid #0284c7; }
+    .metric.o { border-top: 3px solid #d97706; }
+    .metric.d { border-top: 3px solid #0f172a; }
+
+    .callout {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-left: 4px solid #d97706;
+      border-radius: 4px;
+      padding: 8px 12px 9px;
+      margin: 0 0 14px;
+    }
+    .callout h2 {
+      font-family: Inter, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: #92400e;
+      margin: 0 0 4px;
+    }
+    .callout p { margin: 0; color: #334155; font-size: 12px; }
+
+    h2.sec {
+      font-family: Inter, sans-serif;
+      font-weight: 700;
+      font-size: 16px;
+      color: #0f172a;
+      margin: 0 0 8px;
+    }
+    h2.sec .num {
+      font-family: "IBM Plex Mono", monospace;
+      font-weight: 600;
+      font-size: 13px;
+      color: #b45309;
+      margin-right: 6px;
+    }
+    h3.sub {
+      font-family: Inter, sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      color: #0f172a;
+      margin: 12px 0 6px;
+    }
+
+    .arch {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px 8px;
+      margin: 0 0 8px;
+    }
+    .layer {
+      border-radius: 6px;
+      padding: 8px 10px 10px;
+      margin-bottom: 8px;
+    }
+    .layer.l1 { background: #ecfdf5; border: 1px solid #a7f3d0; }
+    .layer.l2 { background: #eff6ff; border: 1px solid #bfdbfe; }
+    .layer .tag {
+      font-family: Inter, sans-serif;
+      font-weight: 600;
+      font-size: 8.5px;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+    .layer.l1 .tag { color: #055f46; }
+    .layer.l2 .tag { color: #0369a1; }
+    .flow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .box {
+      flex: 1;
+      background: #fff;
+      border: 1.5px solid #0f172a;
+      border-radius: 5px;
+      padding: 6px 8px;
+    }
+    .box.accent-g { border-color: #059669; }
+    .box.accent-b { border-color: #0284c7; }
+    .box .t {
+      font-family: "IBM Plex Mono", monospace;
+      font-weight: 700;
+      font-size: 11px;
+      color: #0f172a;
+    }
+    .box.accent-g .t { color: #055f46; }
+    .box.accent-b .t { color: #0369a1; }
+    .box .d { font-size: 9px; color: #475569; margin-top: 2px; }
+    .arrow {
+      font-family: Inter, sans-serif;
+      font-weight: 600;
+      font-size: 8.5px;
+      white-space: nowrap;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: #fff;
+    }
+    .layer.l1 .arrow { color: #055f46; border: 1px solid #6ee7b7; }
+    .layer.l2 .arrow { color: #0369a1; border: 1px solid #93c5fd; }
+    .mid {
+      text-align: center;
+      margin: -2px 0 6px;
+    }
+    .mid span {
+      display: inline-block;
+      font-family: Inter, sans-serif;
+      font-weight: 600;
+      font-size: 8.5px;
+      color: #0369a1;
+      border: 1px solid #93c5fd;
+      background: #fff;
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+    .caption {
+      text-align: center;
+      font-size: 10px;
+      color: #64748b;
+      margin: 4px 0 10px;
+    }
+    p.body { margin: 0 0 8px; color: #1e293b; font-size: 12.5px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 8px;
+    }
+    th {
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: Inter, sans-serif;
+      font-weight: 600;
+      font-size: 9.5px;
+      letter-spacing: 0.03em;
+      text-align: left;
+      padding: 5px 7px;
+    }
+    td {
+      font-size: 10.5px;
+      color: #1e293b;
+      padding: 4px 7px;
+      vertical-align: top;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .page.compact td { padding: 3px 6px; font-size: 10px; }
+    .page.compact h2.sec { margin-bottom: 6px; }
+    .page.compact .lede { margin-bottom: 6px; }
+    .page.compact pre.cmds { margin: 6px 0 8px; padding: 8px 10px; }
+    .page.compact table.refs td { padding: 3px 6px; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    td.harness, td.suite {
+      font-family: "IBM Plex Mono", monospace;
+      font-weight: 600;
+      font-size: 9px;
+      color: #0f172a;
+    }
+    .note { font-size: 11px; color: #475569; margin: 6px 0 10px; }
+
+    .panel {
+      border: 1px solid #e2e8f0;
+      border-left: 4px solid #0369a1;
+      border-radius: 4px;
+      padding: 8px 12px;
+      margin: 8px 0 0;
+      background: #f8fafc;
+    }
+    .panel h3 {
+      font-family: Inter, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      color: #0369a1;
+      margin: 0 0 6px;
+    }
+    .panel ul, ul.inv { margin: 0; padding-left: 16px; }
+    .panel li, ul.inv li { margin: 0 0 5px; font-size: 11.5px; color: #334155; }
+    ul.inv { margin: 0 0 10px; }
+    ul.inv li { font-size: 12px; }
+
+    .pill {
+      display: inline-block;
+      font-family: Inter, sans-serif;
+      font-weight: 600;
+      font-size: 9px;
+      border-radius: 999px;
+      padding: 1px 6px;
+    }
+    .pill.g { color: #055f46; background: #d1fae5; }
+    .pill.t { color: #037857; background: #ccfbf1; }
+    .pill.b { color: #0369a1; background: #e0f2fe; }
+    .pill.o { color: #92400e; background: #ffedd5; }
+
+    pre.cmds {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-family: "IBM Plex Mono", monospace;
+      font-size: 10px;
+      line-height: 1.45;
+      margin: 8px 0 10px;
+      white-space: pre-wrap;
+    }
+    pre.cmds .c { color: #94a3b8; }
+
+    table.refs td { font-size: 11px; }
+    table.refs a { color: #0369a1; text-decoration: none; font-family: "IBM Plex Mono", monospace; font-size: 10px; }
+    .src { font-size: 10.5px; color: #475569; margin: 8px 0; }
+    .pub {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: #64748b;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<section class="page">
+  <div class="masthead">
+    <div class="brand">REGOLITH LABS <span>·</span> ORE PROTOCOL SECURITY REPORT</div>
+    <div class="date">DECEMBER 20, 2026</div>
+  </div>
+
+  <h1>Formal Verification of ORE LST Program</h1>
+  <p class="lede">Two-layer verification of <code>regolith-labs/ore-lst</code>: 11 Kani formal verification proofs on pure Rust vault pricing math in <code>ore-lst-api</code>, paired with 37 <code>steel-fuzz</code> LiteSVM adversarial and invariant tests executing compiled <code>ore_lst.so</code> and <code>ore_stake.so</code> binaries.</p>
+
+  <div class="metrics">
+    <div class="metric g">
+      <div class="n">11 / 11</div>
+      <div class="k">Kani proofs verified</div>
+      <div class="s">Kani 0.68.0, 0 failures<br>in <code>ore-lst-api</code></div>
+    </div>
+    <div class="metric b">
+      <div class="n">55 / 55</div>
+      <div class="k">Workspace tests passing</div>
+      <div class="s">18 api, 37 LiteSVM<br>across 5 suites</div>
+    </div>
+    <div class="metric o">
+      <div class="n">v4.0.9</div>
+      <div class="k"><code>steel-fuzz</code> LiteSVM</div>
+      <div class="s">Compiled <code>ore_lst.so</code><br>+ <code>ore_stake.so</code></div>
+    </div>
+    <div class="metric d">
+      <div class="n">0</div>
+      <div class="k">On-chain code changes</div>
+      <div class="s"><code>ore_lst.so</code> hash<br>unchanged (v0.3.3)</div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <h2>ACCURATE SECURITY POSTURE</h2>
+    <p>The vault pricing math in <code>ore-lst-api</code> (<code>calculate_mint_amount</code> and <code>calculate_redeem_amount</code>) is formally verified with Kani within documented bounded domains (and across the full <code>u64</code> range on 1:1 fallbacks), while the compiled <code>ore_lst.so</code> binary—and its live CPIs into <code>ore_stake.so</code>—is adversarially and invariant fuzz-tested with <code>steel-fuzz</code> in LiteSVM. Separating these layers gives machine-checked arithmetic guarantees alongside realistic runtime validation without overclaiming an end-to-end formal proof over compiled sBPF bytecode or Solana runtime internals.</p>
+  </div>
+
+  <h2 class="sec"><span class="num">01</span>Two-Layer Verification Architecture</h2>
+  <div class="arch">
+    <div class="layer l1">
+      <div class="tag">LAYER 1 · PURE RUST FORMAL VERIFICATION (SOURCE)</div>
+      <div class="flow">
+        <div class="box">
+          <div class="t">ore-lst-api</div>
+          <div class="d">Pure Rust vault pricing math:<br><code>calculate_mint_amount</code>, <code>calculate_redeem_amount</code></div>
+        </div>
+        <div class="arrow">← Formally verifies</div>
+        <div class="box accent-g">
+          <div class="t">Kani verifier</div>
+          <div class="d">11 <code>#[cfg(kani)]</code> proofs<br>Exhaustive CBMC check</div>
+        </div>
+      </div>
+    </div>
+    <div class="mid"><span>Calls vault math</span></div>
+    <div class="layer l2">
+      <div class="flow">
+        <div class="box">
+          <div class="t">ore-lst-program</div>
+          <div class="d">Steel account validation<br>+ ore-stake &amp; SPL Token CPIs</div>
+        </div>
+        <div class="arrow">← Fuzz-tests .so</div>
+        <div class="box accent-b">
+          <div class="t">steel-fuzz (LiteSVM)</div>
+          <div class="d">37 adversarial &amp; invariant<br>tests on compiled .so</div>
+        </div>
+      </div>
+      <div class="tag" style="margin: 8px 0 0;">LAYER 2 · COMPILED sBPF ADVERSARIAL &amp; INVARIANT FUZZING</div>
+    </div>
+    <div class="caption">Figure 1: Separation between pure Rust vault pricing verified by Kani and compiled sBPF runtime behavior tested by steel-fuzz.</div>
+  </div>
+
+  <p class="body">Unlike programs that inline pricing arithmetic inside instruction handlers, <code>ore-lst</code> already kept both exchange-rate formulas—<code>Vault::calculate_mint_amount</code> and <code>Vault::calculate_redeem_amount</code>—as pure functions in <code>api/src/state/vault.rs</code>, cleanly isolated from Solana accounts and CPIs. No <code>program/</code>-to-<code>api/</code> extraction refactor was required: both verification suites landed in PRs #8 and #9 with zero changes to production source files, leaving <code>ore-lst-api</code> v0.3.3 signatures and the compiled <code>ore_lst.so</code> binary byte-identical.</p>
+</section>
+
+<section class="page">
+  <h2 class="sec"><span class="num">02</span>Layer 1: Kani Formal Verification on <code>ore-lst-api</code> (PR #9)</h2>
+  <p class="lede">All 11 harnesses live behind <code>#[cfg(kani)]</code> in <code>api/src/kani_proofs.rs</code> (documented in <code>api/KANI.md</code>) and compile out of normal, test, and sBPF builds. Verified with <strong>Kani 0.68.0</strong> (11/11 passing, 0 failures). Production computes pricing with Steel's <code>Numeric</code> (<code>I80F48</code>) fixed-point type; proofs check it against widened <code>u128</code> exact floor oracles: <code>floor(amount * supply / balance)</code> for mint and <code>floor(amount * balance / supply)</code> for redeem.</p>
+
+  <table>
+    <thead>
+      <tr><th>KANI HARNESS</th><th>kani::assume DOMAIN</th><th>VERIFIED PROPERTY</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="harness">proof_mint_leq_exact_floor</td>
+        <td><code>&lt;= 64</code>; <code>balance, supply &gt; 0</code></td>
+        <td>Pool-favoring bound: mint &lt;= exact and shortfall <code>exact - mint &lt;= 1</code> (implies no-panic and <code>amount == 0 =&gt; 0</code>).</td>
+      </tr>
+      <tr>
+        <td class="harness">proof_redeem_leq_exact_floor</td>
+        <td><code>&lt;= 64</code>; <code>balance, supply &gt; 0</code></td>
+        <td>Pool-favoring bound: redeem &lt;= exact and shortfall <code>exact - redeem &lt;= 1</code> (implies <code>redeem &lt;= balance</code> for <code>amount &lt;= supply</code>).</td>
+      </tr>
+      <tr>
+        <td class="harness">proof_roundtrip_never_profits</td>
+        <td><code>bal+amt &lt;= 32</code>, <code>sup+amt &lt;= 32</code>; <code>0/0</code> or both <code>&gt; 0</code></td>
+        <td><code>redeem(mint, balance + amount, supply + mint) &lt;= amount</code>: wrap followed by immediate unwrap never extracts net ORE.</td>
+      </tr>
+      <tr>
+        <td class="harness">proof_mint_mono_in_amount</td>
+        <td><code>&lt;= 32</code>; <code>balance, supply &gt; 0</code></td>
+        <td>Monotonicity: <code>amount1 &lt;= amount2 =&gt; mint(amount1) &lt;= mint(amount2)</code> for fixed pool state.</td>
+      </tr>
+      <tr>
+        <td class="harness">proof_redeem_mono_in_amount</td>
+        <td><code>&lt;= 32</code>; <code>balance, supply &gt; 0</code></td>
+        <td>Monotonicity: <code>amount1 &lt;= amount2 =&gt; redeem(amount1) &lt;= redeem(amount2)</code> for fixed pool state.</td>
+      </tr>
+      <tr>
+        <td class="harness">proof_mint_fallback_one_to_one</td>
+        <td>Full <code>u64</code>; <code>balance == 0 || supply == 0</code></td>
+        <td>1:1 fallback identity: <code>calculate_mint_amount == amount</code>, panic-free across the entire <code>u64</code> domain.</td>
+      </tr>
+      <tr>
+        <td class="harness">proof_redeem_fallback_one_to_one</td>
+        <td>Full <code>u64</code>; <code>balance == 0 || supply == 0</code></td>
+        <td>1:1 fallback identity: <code>calculate_redeem_amount == amount</code>, panic-free across the entire <code>u64</code> domain.</td>
+      </tr>
+      <tr>
+        <td class="harness">proof_mint_ok_at_u64_product_boundary</td>
+        <td>Concrete <code>(1, 1, u64::MAX)</code></td>
+        <td>Extreme-ratio boundary witness: mint ratio <code>u64::MAX / 1</code> at <code>amount == 1</code> returns <code>u64::MAX</code> without panic.</td>
+      </tr>
+      <tr>
+        <td class="harness">proof_mint_panics_above_u64_product_boundary</td>
+        <td>Concrete <code>(2, 1, u64::MAX)</code>; <code>should_panic</code></td>
+        <td>One past the mint boundary panics in <code>Numeric::to_u64</code> under debug assertions / Kani (documents overflow cut).</td>
+      </tr>
+      <tr>
+        <td class="harness">proof_redeem_ok_at_u64_product_boundary</td>
+        <td>Concrete <code>(1, u64::MAX, 1)</code></td>
+        <td>Extreme-ratio boundary witness: redeem ratio <code>u64::MAX / 1</code> at <code>amount == 1</code> returns <code>u64::MAX</code> without panic.</td>
+      </tr>
+      <tr>
+        <td class="harness">proof_redeem_panics_above_u64_product_boundary</td>
+        <td>Concrete <code>(2, u64::MAX, 1)</code>; <code>should_panic</code></td>
+        <td>One past the redeem boundary panics in <code>Numeric::to_u64</code> under debug assertions / Kani (documents overflow cut).</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="note"><code>NUMERIC_AMOUNT_MAX = 64</code> and <code>MULTI_CALL_AMOUNT_MAX = 32</code> are CBMC solver bounds for symbolic I80F48 bit-vector paths; the 1:1 fallback proofs and concrete overflow witnesses are not restricted to those bounds.</p>
+
+  <div class="panel">
+    <h3>DOCUMENTED BOUNDARIES &amp; EDGE CASES</h3>
+    <ul>
+      <li><strong>Reachable <code>balance &gt; 0 &amp;&amp; supply == 0</code> dust state:</strong> Rounding dust after a full unwrap (e.g., wrap 3 at <code>0/0</code>, compound 7 yield, unwrap all 3 → <code>balance = 1, supply = 0</code>) or a direct ORE donation plus permissionless Compound can leave staked ORE with zero stORE supply. Under the 1:1 fallback, Kani finds a concrete round-trip counterexample (<code>amount = 1, balance = 1, supply = 0</code> → redeemed <code>2</code>), so <code>proof_roundtrip_never_profits</code> explicitly restricts to well-formed vaults (<code>0/0</code> or both <code>&gt; 0</code>). With zero stORE outstanding, no stORE holder loses ORE; the next depositor captures the orphaned dust.</li>
+      <li><strong>fixed 1.28 overflow behavior (debug vs. release/sBPF):</strong> The <code>fixed</code> crate checks integer conversion overflow via <code>debug_assert!</code>, which <code>overflow-checks = true</code> does not enable in release profiles. Consequently, the two <code>#[kani::should_panic]</code> witnesses panic under debug tests and Kani, whereas release and on-chain sBPF builds wrap instead (e.g., <code>calculate_mint_amount(2, 1, u64::MAX)</code> returns <code>u64::MAX - 1</code> under <code>--release</code>).</li>
+    </ul>
+  </div>
+</section>
+
+<section class="page">
+  <h2 class="sec"><span class="num">03</span>Layer 2: <code>steel-fuzz</code> LiteSVM Verification on <code>ore-lst-program</code> (PR #8)</h2>
+  <p class="lede">Tests execute against freshly compiled <code>ore_lst.so</code> and <code>ore_stake.so</code> binaries in LiteSVM using <code>steel-fuzz 4.0.9</code>. Together with 18 unit tests in <code>ore-lst-api</code> (covering mint, redeem, rounding, and round-trip identities), the workspace passes <strong>55 / 55 tests</strong> across 5 LiteSVM suites (37 tests).</p>
+
+  <table>
+    <thead>
+      <tr><th>LITESVM SUITE</th><th>TESTS</th><th>WHAT IT VERIFIES ON COMPILED ore_lst.so + ore_stake.so</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="suite">adversarial</td>
+        <td>6</td>
+        <td>Fake vault PDA and non-canonical bump rejection, wrong program owner, uninitialized accounts, missing signer on <code>Init</code>, and missing signer and payer on <code>Wrap</code>, <code>Unwrap</code>, and <code>Compound</code>.</td>
+      </tr>
+      <tr>
+        <td class="suite">substitutions</td>
+        <td>8</td>
+        <td>Fake ORE and stORE mints, foreign user token accounts, foreign stake accounts, and substituted treasury, vesting, SPL Token, <code>ore-stake</code>, or metadata program accounts.</td>
+      </tr>
+      <tr>
+        <td class="suite">lifecycle</td>
+        <td>6</td>
+        <td>Idempotent ATA creation on <code>Wrap</code> and <code>Unwrap</code>, distinct <code>payer</code> vs. <code>signer</code> separation, permissionless <code>Compound</code> execution by third parties, and <code>Init</code> account validation.</td>
+      </tr>
+      <tr>
+        <td class="suite">edge_cases</td>
+        <td>11</td>
+        <td>Zero-amount early return, balance clamping (<code>u64::MAX</code>), <code>OutputZero</code> dust guard, 1:1 first deposit, full exit and re-wrap, direct ORE donation sweep into stake, direct stORE burn, supply &gt; balance pricing, and a wrap-then-unwrap round trip that returns the deposited ORE.</td>
+      </tr>
+      <tr>
+        <td class="suite">sequence</td>
+        <td>6</td>
+        <td>Stateful <code>SequenceFuzzer</code> runs with 3 users (5 seeds, 32–64 steps each) plus a deterministic 2-user wrap/distribute/compound/unwrap path interleaving <code>Wrap</code>, <code>Unwrap</code>, <code>Compound</code>, <code>ore-stake Distribute</code>, and clock advancement.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 class="sub">Stateful Invariants Asserted on Every Sequence Step</h3>
+  <ul class="inv">
+    <li><strong>Stake solvency:</strong> Backing ORE tokens in the stake vault always satisfy <code>stake_tokens &gt;= stake.balance</code>, and stORE supply is never non-zero against an empty stake account.</li>
+    <li><strong>Non-decreasing exchange rate:</strong> The vault's ORE-per-stORE ratio never decreases across wraps, unwraps, distributions, compounds, or clock warps. When total stORE supply returns to zero, <code>check_invariants</code> records the tracked rate as <code>0</code>.</li>
+  </ul>
+  <p class="note">Round-trip non-profitability (instant <code>Wrap</code> → <code>Unwrap</code> without intervening staking yield never extracts more ORE than deposited) is not part of the per-step invariant check. It is covered by the Kani harness <code>proof_roundtrip_never_profits</code> and by the fixed LiteSVM test <code>round_trip_never_extracts_more_ore_than_deposited_without_yield</code>.</p>
+
+  <div class="panel">
+    <h3>LIVE CROSS-PROGRAM CPI HARNESS &amp; BUILD HYGIENE</h3>
+    <ul>
+      <li><strong>Real compiled binaries, zero committed <code>.so</code> artifacts:</strong> The shared harness under <code>program/tests/common/</code> auto-builds <code>ore_lst.so</code> and pins <code>regolith-labs/ore-stake</code> at commit <code>106c6cf</code> (rev-keyed cache, built via <code>cargo-build-sbf -- --locked</code>; <code>ORE_LST_SO</code> and <code>ORE_STAKE_SO</code> env overrides supported).</li>
+      <li><strong>End-to-end <code>ore-stake</code> CPIs:</strong> Every <code>Wrap</code>, <code>Unwrap</code>, and <code>Compound</code> executes real cross-program invocations into <code>ore_stake.so</code>. <code>Wrap</code> and <code>Compound</code> CPI <code>Claim</code> and <code>Deposit</code>; <code>Unwrap</code> CPIs <code>Claim</code>, <code>Deposit</code>, and <code>Withdraw</code>. Sequence and lifecycle tests call <code>ore-stake Distribute</code> directly to accrue yield. SPL Token transfers run inside LiteSVM.</li>
+      <li><strong>Metadata initialization:</strong> <code>Init</code> uses a no-op host builtin for <code>mpl-token-metadata</code> inside LiteSVM so full vault initialization and metadata PDA checks run cleanly without external RPC dependencies.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="page compact">
+  <h2 class="sec"><span class="num">04</span>Bug Protection Matrix</h2>
+  <p class="lede">Mapping protocol risk classes to the exact verification layer, guarantee level, and proof harness or LiteSVM suite that enforces them.</p>
+
+  <table>
+    <thead>
+      <tr><th>BUG CLASS</th><th>LAYER</th><th>STATUS</th><th>PROOF HARNESS / TEST COVERAGE</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Rounding &amp; extraction exploits</strong></td>
+        <td><code>ore-lst-api</code></td>
+        <td><span class="pill g">Proven (Kani)</span></td>
+        <td><code>proof_mint_leq_exact_floor</code>, <code>proof_redeem_leq_exact_floor</code>: result &lt;= exact <code>u128</code> floor, shortfall &lt;= 1 (<code>&lt;= 64</code>).</td>
+      </tr>
+      <tr>
+        <td><strong>Round-trip arbitrage</strong></td>
+        <td><code>api + .so</code></td>
+        <td><span class="pill t">Proven + Fuzzed</span></td>
+        <td><code>proof_roundtrip_never_profits</code> (well-formed vault <code>&lt;= 32</code>), plus api unit tests and <code>edge_cases</code> round-trip test. Sequence per-step checks do not test round trips.</td>
+      </tr>
+      <tr>
+        <td><strong>Exchange-rate monotonicity regressions</strong></td>
+        <td><code>api + .so</code></td>
+        <td><span class="pill t">Proven + Fuzzed</span></td>
+        <td><code>proof_mint_mono_in_amount</code>, <code>proof_redeem_mono_in_amount</code> (<code>&lt;= 32</code>) plus per-step non-decreasing ratio check in <code>sequence</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>1:1 fallback regressions</strong></td>
+        <td><code>ore-lst-api</code></td>
+        <td><span class="pill g">Proven (Kani)</span></td>
+        <td><code>proof_mint_fallback_one_to_one</code>, <code>proof_redeem_fallback_one_to_one</code> across full <code>u64</code> when <code>balance == 0 || supply == 0</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>Fake PDA, wrong owner, or missing signer</strong></td>
+        <td><code>ore-lst-program</code></td>
+        <td><span class="pill b">Fuzzed (LiteSVM)</span></td>
+        <td><code>adversarial</code> (6): non-canonical bumps, forged PDAs, wrong owners, uninitialized accounts, omitted signer on <code>Init</code>, omitted signer/payer on <code>Wrap</code>, <code>Unwrap</code>, and <code>Compound</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>Mint, token, stake, or program substitutions</strong></td>
+        <td><code>ore-lst-program</code></td>
+        <td><span class="pill b">Fuzzed (LiteSVM)</span></td>
+        <td><code>substitutions</code> (8): fake ORE/stORE mints, foreign user/stake accounts, wrong treasury, vesting, token, stake, or metadata programs.</td>
+      </tr>
+      <tr>
+        <td><strong>Dust, zero-amount, clamping, &amp; donations</strong></td>
+        <td><code>ore-lst-program</code></td>
+        <td><span class="pill b">Fuzzed (LiteSVM)</span></td>
+        <td><code>edge_cases</code> (11): zero-amount no-op, balance clamping, <code>OutputZero</code> dust guard, full exit/re-wrap, ORE donation sweep, stORE burn, <code>supply &gt; balance</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>Cross-program CPI drift with <code>ore-stake</code></strong></td>
+        <td><code>ore-lst-program</code></td>
+        <td><span class="pill b">Fuzzed (LiteSVM)</span></td>
+        <td>Live CPIs against compiled <code>ore_stake.so</code> (<code>106c6cf</code>) in <code>lifecycle</code> (6) and <code>sequence</code> (6) checking stake solvency and yield compounding.</td>
+      </tr>
+      <tr>
+        <td><strong>Orphaned dust &amp; extreme fixed-point overflow</strong></td>
+        <td>Documented</td>
+        <td><span class="pill o">Bounded / Known</span></td>
+        <td>Reachable <code>balance &gt; 0 &amp;&amp; supply == 0</code> dust goes to next depositor (no holder loss); extreme-ratio overflow panics in debug/Kani and wraps in release/sBPF.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 class="sec"><span class="num">05</span>Reproducing Locally &amp; References</h2>
+  <p class="lede">Every verification check runs deterministically from a clean checkout of <code>regolith-labs/ore-lst</code> (<code>master</code>) with Rust, Agave <code>cargo-build-sbf</code>, and Kani 0.68.0 installed.</p>
+
+  <pre class="cmds"><span class="c"># 1. Run all 11 Kani formal verification proof harnesses on ore-lst-api (Kani 0.68.0)</span>
+cargo kani -p ore-lst-api -j 4 --output-format=terse
+
+<span class="c"># 2. Run all 55 workspace tests (18 api unit tests + 37 LiteSVM tests; auto-builds .so binaries)</span>
+cargo test --locked
+
+<span class="c"># 3. Lint ore-lst-program and ore-lst-api across all targets with warnings denied</span>
+cargo clippy --locked -p ore-lst-program -p ore-lst-api --all-targets -- -D warnings</pre>
+
+  <table class="refs">
+    <tbody>
+      <tr>
+        <td><strong>ore-lst</strong></td>
+        <td><a href="https://github.com/regolith-labs/ore-lst">https://github.com/regolith-labs/ore-lst</a><br>ORE liquid staking token repository (<code>master</code>, v0.3.3)</td>
+      </tr>
+      <tr>
+        <td><strong>ore-lst #8</strong></td>
+        <td><a href="https://github.com/regolith-labs/ore-lst/pull/8">https://github.com/regolith-labs/ore-lst/pull/8</a><br>Add steel-fuzz LiteSVM verification suite (37 tests across 5 suites, pinned ore-stake <code>106c6cf</code>)</td>
+      </tr>
+      <tr>
+        <td><strong>ore-lst #9</strong></td>
+        <td><a href="https://github.com/regolith-labs/ore-lst/pull/9">https://github.com/regolith-labs/ore-lst/pull/9</a><br>Add 11 Kani formal verification proofs for vault pricing math in <code>ore-lst-api</code></td>
+      </tr>
+      <tr>
+        <td><strong>steel-fuzz v4.0.9</strong></td>
+        <td><a href="https://crates.io/crates/steel-fuzz">https://crates.io/crates/steel-fuzz</a><br>Open-source LiteSVM adversarial and stateful sequence fuzzing harness for Steel programs</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="src">Sources: <code>regolith-labs/ore-lst</code> merged PRs #8 and #9 (<code>api/KANI.md</code>, <code>api/src/kani_proofs.rs</code>, <code>api/src/state/vault.rs</code>, and <code>program/tests/</code>).</p>
+  <div class="pub">
+    <span>Published by Regolith Labs · ORE Protocol Engineering</span>
+    <span>December 20, 2026</span>
+  </div>
+</section>
+
+</body>
+</html>
