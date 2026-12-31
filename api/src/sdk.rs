@@ -172,7 +172,12 @@ mod tests {
     #[test]
     fn ore_mint_is_readonly() {
         let k = Pubkey::new_unique();
-        for (ix, i) in [(init(k), 1), (wrap(k, k, 1), 4), (unwrap(k, k, 1), 4), (compound(k, k), 2)] {
+        for (ix, i) in [
+            (init(k), 1),
+            (wrap(k, k, 1), 4),
+            (unwrap(k, k, 1), 4),
+            (compound(k, k), 2),
+        ] {
             assert_eq!(ix.accounts[i].pubkey, MINT_ADDRESS);
             assert!(!ix.accounts[i].is_writable);
         }
