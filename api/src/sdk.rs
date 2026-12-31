@@ -42,6 +42,8 @@ pub fn init(signer: Pubkey) -> Instruction {
 /// Builds an instruction to wrap ORE into stORE tokens.
 ///
 /// Deposits the specified amount of ORE into the vault and mints stORE to the signer.
+///
+/// Request [`WRAP_COMPUTE_UNITS`] (400_000) compute units. The default 200_000 CU budget is not enough.
 pub fn wrap(signer: Pubkey, payer: Pubkey, amount: u64) -> Instruction {
     let sender_ore_address = get_associated_token_address(&signer, &MINT_ADDRESS);
     let sender_store_address = get_associated_token_address(&signer, &STORE_MINT_ADDRESS);
@@ -85,6 +87,8 @@ pub fn wrap(signer: Pubkey, payer: Pubkey, amount: u64) -> Instruction {
 /// Builds an instruction to unwrap stORE back into ORE tokens.
 ///
 /// Burns the specified amount of stORE and returns the corresponding ORE to the signer.
+///
+/// Request [`UNWRAP_COMPUTE_UNITS`] (400_000) compute units. The default 200_000 CU budget is not enough.
 pub fn unwrap(signer: Pubkey, payer: Pubkey, amount: u64) -> Instruction {
     let sender_ore_address = get_associated_token_address(&signer, &MINT_ADDRESS);
     let sender_store_address = get_associated_token_address(&signer, &STORE_MINT_ADDRESS);
@@ -128,6 +132,8 @@ pub fn unwrap(signer: Pubkey, payer: Pubkey, amount: u64) -> Instruction {
 /// Builds an instruction to compound staking rewards.
 ///
 /// Claims pending ORE staking rewards and re-stakes them to increase vault value.
+///
+/// Request [`COMPOUND_COMPUTE_UNITS`] (250_000) compute units. The default 200_000 CU budget is not enough.
 pub fn compound(signer: Pubkey, payer: Pubkey) -> Instruction {
     let ore_mint_address = MINT_ADDRESS;
     let treasury_address = treasury_pda().0;

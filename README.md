@@ -16,6 +16,22 @@ ORE liquid staking token (stORE).
 - [`Wrap`](program/src/wrap.rs) - Stake ORE and mint new stORE.
 - [`Compound`](program/src/compound.rs) - Auto-compound yield.
 
+## Compute units
+
+Wrap, Unwrap, and Compound exceed Solana's default 200,000 compute unit budget.
+Request [`WRAP_COMPUTE_UNITS`](api/src/consts.rs) (400,000), [`UNWRAP_COMPUTE_UNITS`](api/src/consts.rs) (400,000), or [`COMPOUND_COMPUTE_UNITS`](api/src/consts.rs) (250,000) by prepending a compute budget instruction:
+
+```rust
+use ore_lst_api::consts::WRAP_COMPUTE_UNITS;
+use solana_sdk::compute_budget::ComputeBudgetInstruction;
+
+let wrap_ix = ore_lst_api::sdk::wrap(signer, payer, amount);
+let ixs = [
+    ComputeBudgetInstruction::set_compute_unit_limit(WRAP_COMPUTE_UNITS),
+    wrap_ix,
+];
+```
+
 
 ## State
 - [`Vault`](api/src/state/vault.rs) - The program authority for minting stORE.
