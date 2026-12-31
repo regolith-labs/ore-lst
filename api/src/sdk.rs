@@ -40,7 +40,7 @@ pub fn init(signer: Pubkey) -> Instruction {
 
 /// Builds an instruction to wrap ORE into stORE tokens.
 ///
-/// Deposits the specified amount of ORE into the vault and mints stORE to the signer.
+/// Deposits up to `amount` ORE, capped at the signer's balance, and mints stORE to the signer.
 ///
 /// Request [`WRAP_COMPUTE_UNITS`] compute units; the default budget is not enough.
 pub fn wrap(signer: Pubkey, payer: Pubkey, amount: u64) -> Instruction {
@@ -85,7 +85,7 @@ pub fn wrap(signer: Pubkey, payer: Pubkey, amount: u64) -> Instruction {
 
 /// Builds an instruction to unwrap stORE back into ORE tokens.
 ///
-/// Burns the specified amount of stORE and returns the corresponding ORE to the signer.
+/// Burns up to `amount` stORE, capped at the signer's balance, and returns the corresponding ORE to the signer.
 ///
 /// Request [`UNWRAP_COMPUTE_UNITS`] compute units; the default budget is not enough.
 pub fn unwrap(signer: Pubkey, payer: Pubkey, amount: u64) -> Instruction {
@@ -129,8 +129,8 @@ pub fn unwrap(signer: Pubkey, payer: Pubkey, amount: u64) -> Instruction {
 }
 
 /// Builds an instruction to compound staking rewards.
-/// Permissionless: `signer` only has to sign; `payer` is forwarded to ore-stake's deposit.
 ///
+/// Permissionless: `signer` only has to sign; `payer` is forwarded to ore-stake's deposit.
 /// Claims pending ORE staking rewards and re-stakes them to increase vault value.
 ///
 /// Request [`COMPOUND_COMPUTE_UNITS`] compute units; the default budget is not enough.
@@ -162,5 +162,19 @@ pub fn compound(signer: Pubkey, payer: Pubkey) -> Instruction {
             AccountMeta::new_readonly(ore_stake_api::ID, false),
         ],
         data: Compound {}.to_bytes(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ore_mint_is_readonly() {
+        let k = Pubkey::new_unique();
+        for (ix, i) in [(init(k), 1), (wrap(k, k, 1), 4), (unwrap(k, k, 1), 4), (compound(k, k), 2)] {
+            assert_eq!(ix.accounts[i].pubkey, MINT_ADDRESS);
+            assert!(!ix.accounts[i].is_writable);
+        }
     }
 }

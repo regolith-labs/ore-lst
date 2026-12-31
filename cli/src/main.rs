@@ -1,5 +1,5 @@
-use ore_lst_api::{consts::STORE_MINT_ADDRESS, state::Vault};
-use ore_mint_api::consts::{ONE_ORE, TOKEN_DECIMALS};
+use ore_lst_api::consts::STORE_MINT_ADDRESS;
+use ore_mint_api::consts::TOKEN_DECIMALS;
 use ore_stake_api::state::{Stake, Treasury, Vesting};
 use solana_client::nonblocking::rpc_client::RpcClient;
 use solana_sdk::{
@@ -8,7 +8,7 @@ use solana_sdk::{
     transaction::Transaction,
 };
 use spl_token::{amount_to_ui_amount, ui_amount_to_amount};
-use steel::{AccountDeserialize, Clock};
+use steel::{AccountDeserialize, Clock, Numeric};
 
 #[tokio::main]
 async fn main() {
@@ -120,9 +120,12 @@ async fn rate(rpc: &RpcClient) -> Result<(), anyhow::Error> {
     let store_mint_supply = rpc.get_token_supply(&STORE_MINT_ADDRESS).await.unwrap();
     let store_mint_supply_u64 = store_mint_supply.amount.parse::<u64>().unwrap();
 
-    // Get ORE redeemable for one stORE.
-    let ore_per_store =
-        Vault::calculate_redeem_amount(ONE_ORE, compounded_balance, store_mint_supply_u64);
+    // Get new ORE:stORE ratio.
+    let ratio = if store_mint_supply_u64 == 0 || compounded_balance == 0 {
+        Numeric::from_u64(1)
+    } else {
+        Numeric::from_fraction(compounded_balance, store_mint_supply_u64)
+    };
 
     // Print results.
     println!(
@@ -131,10 +134,7 @@ async fn rate(rpc: &RpcClient) -> Result<(), anyhow::Error> {
     );
     println!("Supply: {} stORE", store_mint_supply.ui_amount_string);
     println!("--------------------------------");
-    println!(
-        "1 stORE = {} ORE",
-        amount_to_ui_amount(ore_per_store, TOKEN_DECIMALS)
-    );
+    println!("1 stORE = {:.11} ORE", ratio.to_i80f48().to_num::<f64>());
     Ok(())
 }
 
