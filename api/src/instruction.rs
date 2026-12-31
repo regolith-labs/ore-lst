@@ -4,7 +4,7 @@ use steel::*;
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq, TryFromPrimitive)]
 pub enum OreLstInstruction {
-    /// Initializes the vault and stORE mint.
+    /// Creates the stORE metadata, the vault, its ORE token account and its stake account.
     Init = 0,
 
     /// Claims staking rewards and re-stakes them to compound yield.
@@ -31,7 +31,7 @@ pub struct Compound {}
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
 pub struct Unwrap {
-    /// Amount of stORE tokens to burn, as little-endian bytes.
+    /// Maximum stORE to burn, as little-endian bytes. Capped at the signer's stORE balance.
     pub amount: [u8; 8],
 }
 
@@ -39,7 +39,7 @@ pub struct Unwrap {
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
 pub struct Wrap {
-    /// Amount of ORE tokens to deposit, as little-endian bytes.
+    /// Maximum ORE to deposit, as little-endian bytes. Capped at the signer's ORE balance.
     pub amount: [u8; 8],
 }
 

@@ -14,7 +14,7 @@ use steel::{AccountDeserialize, Clock, Numeric};
 async fn main() {
     // Read keypair from file
     let payer =
-        read_keypair_file(&std::env::var("KEYPAIR").expect("Missing KEYPAIR env var")).unwrap();
+        read_keypair_file(std::env::var("KEYPAIR").expect("Missing KEYPAIR env var")).unwrap();
 
     // Build transaction
     let rpc = RpcClient::new(std::env::var("RPC").expect("Missing RPC env var"));
@@ -39,7 +39,7 @@ async fn main() {
         }
         "vault" => {
             let vault_address = ore_lst_api::state::vault_pda().0;
-            println!("{}", vault_address);
+            println!("{vault_address}");
         }
         _ => panic!("Invalid command"),
     };
@@ -93,7 +93,7 @@ async fn compound(
 }
 
 async fn rate(rpc: &RpcClient) -> Result<(), anyhow::Error> {
-    // Fetch stake account..
+    // Fetch stake account.
     let vault_address = ore_lst_api::state::vault_pda().0;
     let stake_address = ore_stake_api::state::stake_pda(vault_address).0;
     let stake_data = rpc.get_account_data(&stake_address).await.unwrap();
@@ -164,11 +164,11 @@ async fn submit_transaction(
 
     match rpc.send_and_confirm_transaction(&transaction).await {
         Ok(signature) => {
-            println!("Transaction submitted: {:?}", signature);
+            println!("Transaction submitted: {signature:?}");
             Ok(signature)
         }
         Err(e) => {
-            println!("Error submitting transaction: {:?}", e);
+            println!("Error submitting transaction: {e:?}");
             Err(e.into())
         }
     }

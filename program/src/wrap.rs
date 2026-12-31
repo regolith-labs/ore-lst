@@ -40,7 +40,7 @@ pub fn process_wrap(accounts: &[AccountInfo<'_>], data: &[u8]) -> ProgramResult 
     associated_token_program.is_program(&spl_associated_token_account::ID)?;
     ore_stake_program.is_program(&ore_stake_api::ID)?;
 
-    // Create sender store info.
+    // Open sender stORE token account.
     if sender_store_info.data_is_empty() {
         create_associated_token_account(
             payer_info,
@@ -96,17 +96,19 @@ pub fn process_wrap(accounts: &[AccountInfo<'_>], data: &[u8]) -> ProgramResult 
         &[VAULT],
     )?;
 
-    // Get stake account.
+    // Reload stake account after compounding.
     let stake = stake_info
         .as_account::<Stake>(&ore_stake_api::ID)?
         .assert(|s| s.authority == *vault_info.key)?;
 
-    // Deposit ORE tokens in stake account.
+    // Calculate stORE to mint.
     let amount = sender_ore.amount().min(amount);
     let mint_amount = Vault::calculate_mint_amount(amount, stake.balance, store_mint.supply());
     if amount > 0 && mint_amount == 0 {
         return Err(StoreError::OutputZero.into());
     }
+
+    // Deposit ORE into stake account.
     transfer(
         signer_info,
         sender_ore_info,

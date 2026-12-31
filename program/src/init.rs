@@ -28,7 +28,7 @@ pub fn process_init(accounts: &[AccountInfo<'_>], _data: &[u8]) -> ProgramResult
     ore_stake_program.is_program(&ore_stake_api::ID)?;
     rent_sysvar.is_sysvar(&sysvar::rent::ID)?;
 
-    // Initialize mint metadata
+    // Create stORE metadata.
     let vault_bump = vault_pda().1;
     mpl_token_metadata::instructions::CreateMetadataAccountV3Cpi {
         __program: metadata_program,

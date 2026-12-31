@@ -41,7 +41,7 @@ pub fn process_unwrap(accounts: &[AccountInfo<'_>], data: &[u8]) -> ProgramResul
     associated_token_program.is_program(&spl_associated_token_account::ID)?;
     ore_stake_program.is_program(&ore_stake_api::ID)?;
 
-    // Create sender ore info.
+    // Open sender ORE token account.
     if sender_ore_info.data_is_empty() {
         create_associated_token_account(
             payer_info,
@@ -97,18 +97,19 @@ pub fn process_unwrap(accounts: &[AccountInfo<'_>], data: &[u8]) -> ProgramResul
         &[VAULT],
     )?;
 
-    // Parse stake account.
+    // Reload stake account after compounding.
     let stake = stake_info
         .as_account::<Stake>(&ore_stake_api::ID)?
         .assert(|s| s.authority == *vault_info.key)?;
 
-    // Burn stORE tokens.
+    // Calculate ORE to redeem.
     let amount = sender_store.amount().min(amount);
-    let redeemable_amount =
-        Vault::calculate_redeem_amount(amount, stake.balance, store_mint.supply());
-    if amount > 0 && redeemable_amount == 0 {
+    let redeem_amount = Vault::calculate_redeem_amount(amount, stake.balance, store_mint.supply());
+    if amount > 0 && redeem_amount == 0 {
         return Err(StoreError::OutputZero.into());
     }
+
+    // Burn stORE.
     burn(
         sender_store_info,
         store_mint_info,
@@ -119,7 +120,7 @@ pub fn process_unwrap(accounts: &[AccountInfo<'_>], data: &[u8]) -> ProgramResul
 
     // Withdraw ORE tokens from stake account.
     invoke_signed(
-        &ore_stake_api::sdk::withdraw(*vault_info.key, redeemable_amount),
+        &ore_stake_api::sdk::withdraw(*vault_info.key, redeem_amount),
         &[
             vault_info.clone(),
             ore_mint_info.clone(),
@@ -143,7 +144,7 @@ pub fn process_unwrap(accounts: &[AccountInfo<'_>], data: &[u8]) -> ProgramResul
         vault_tokens_info,
         sender_ore_info,
         token_program,
-        redeemable_amount,
+        redeem_amount,
         &[VAULT],
     )?;
 
