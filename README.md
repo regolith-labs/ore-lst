@@ -19,7 +19,7 @@ ORE liquid staking token (stORE).
 ## Compute units
 
 Wrap, Unwrap, and Compound exceed Solana's default 200,000 compute unit budget.
-Request [`WRAP_COMPUTE_UNITS`](api/src/consts.rs) (400,000), [`UNWRAP_COMPUTE_UNITS`](api/src/consts.rs) (400,000), or [`COMPOUND_COMPUTE_UNITS`](api/src/consts.rs) (250,000) by prepending a compute budget instruction:
+Request [`WRAP_COMPUTE_UNITS`](api/src/consts.rs), [`UNWRAP_COMPUTE_UNITS`](api/src/consts.rs), or [`COMPOUND_COMPUTE_UNITS`](api/src/consts.rs) by prepending a compute budget instruction:
 
 ```rust
 use ore_lst_api::consts::WRAP_COMPUTE_UNITS;
