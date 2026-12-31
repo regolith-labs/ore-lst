@@ -3,10 +3,7 @@ use steel::*;
 
 use super::OreLstAccount;
 
-/// On-chain account representing the ORE LST vault.
-///
-/// The vault PDA controls the staked ORE position and authorizes
-/// minting/burning of stORE tokens.
+/// The vault PDA: stORE mint authority and owner of the program's ore-stake position.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Pod, Zeroable, Serialize, Deserialize)]
 pub struct Vault {}
@@ -14,7 +11,7 @@ pub struct Vault {}
 account!(OreLstAccount, Vault);
 
 impl Vault {
-    /// Calculates the amount of stORE to mint for a given ORE deposit.
+    /// stORE minted for `ore_amount`, rounded down. 1:1 while `stake_balance` or `store_supply` is zero.
     pub fn calculate_mint_amount(
         ore_amount: u64,
         stake_balance: u64,
@@ -28,7 +25,7 @@ impl Vault {
         (Numeric::from_u64(ore_amount) * ratio).to_u64()
     }
 
-    /// Calculates the amount of ORE redeemable for a given stORE burn.
+    /// ORE redeemed for `store_amount`, rounded down. 1:1 while `stake_balance` or `store_supply` is zero.
     pub fn calculate_redeem_amount(
         store_amount: u64,
         stake_balance: u64,

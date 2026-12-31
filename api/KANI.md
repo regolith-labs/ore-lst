@@ -106,9 +106,6 @@ when `amount ≤ supply` (including full-supply redeem). The fallback does not:
 
 ## Notes
 
-- Production math, layouts, and `0.3.3` signatures are unchanged. Only `api/`
-  gains `#[cfg(kani)]` harnesses, `check-cfg` for `kani` in `api/Cargo.toml`,
-  and this doc.
 - `NUMERIC_AMOUNT_MAX` / `MULTI_CALL_AMOUNT_MAX` are SAT/CBMC solver limits for
   I80F48 paths; fallback identity and the concrete overflow witnesses are not
   limited to those bounds.

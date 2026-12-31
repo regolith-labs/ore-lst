@@ -1,5 +1,5 @@
-use ore_lst_api::consts::STORE_MINT_ADDRESS;
-use ore_mint_api::consts::TOKEN_DECIMALS;
+use ore_lst_api::{consts::STORE_MINT_ADDRESS, state::Vault};
+use ore_mint_api::consts::{ONE_ORE, TOKEN_DECIMALS};
 use ore_stake_api::state::{Stake, Treasury, Vesting};
 use solana_client::nonblocking::rpc_client::RpcClient;
 use solana_sdk::{
@@ -8,13 +8,13 @@ use solana_sdk::{
     transaction::Transaction,
 };
 use spl_token::{amount_to_ui_amount, ui_amount_to_amount};
-use steel::{AccountDeserialize, Clock, Numeric};
+use steel::{AccountDeserialize, Clock};
 
 #[tokio::main]
 async fn main() {
     // Read keypair from file
     let payer =
-        read_keypair_file(&std::env::var("KEYPAIR").expect("Missing KEYPAIR env var")).unwrap();
+        read_keypair_file(std::env::var("KEYPAIR").expect("Missing KEYPAIR env var")).unwrap();
 
     // Build transaction
     let rpc = RpcClient::new(std::env::var("RPC").expect("Missing RPC env var"));
@@ -39,7 +39,7 @@ async fn main() {
         }
         "vault" => {
             let vault_address = ore_lst_api::state::vault_pda().0;
-            println!("{}", vault_address);
+            println!("{vault_address}");
         }
         _ => panic!("Invalid command"),
     };
@@ -93,7 +93,7 @@ async fn compound(
 }
 
 async fn rate(rpc: &RpcClient) -> Result<(), anyhow::Error> {
-    // Fetch stake account..
+    // Fetch stake account.
     let vault_address = ore_lst_api::state::vault_pda().0;
     let stake_address = ore_stake_api::state::stake_pda(vault_address).0;
     let stake_data = rpc.get_account_data(&stake_address).await.unwrap();
@@ -120,12 +120,9 @@ async fn rate(rpc: &RpcClient) -> Result<(), anyhow::Error> {
     let store_mint_supply = rpc.get_token_supply(&STORE_MINT_ADDRESS).await.unwrap();
     let store_mint_supply_u64 = store_mint_supply.amount.parse::<u64>().unwrap();
 
-    // Get new ORE:stORE ratio.
-    let ratio = if store_mint_supply_u64 == 0 || compounded_balance == 0 {
-        Numeric::from_u64(1)
-    } else {
-        Numeric::from_fraction(compounded_balance, store_mint_supply_u64)
-    };
+    // Get ORE redeemable for one stORE.
+    let ore_per_store =
+        Vault::calculate_redeem_amount(ONE_ORE, compounded_balance, store_mint_supply_u64);
 
     // Print results.
     println!(
@@ -134,7 +131,10 @@ async fn rate(rpc: &RpcClient) -> Result<(), anyhow::Error> {
     );
     println!("Supply: {} stORE", store_mint_supply.ui_amount_string);
     println!("--------------------------------");
-    println!("1 stORE = {:.11} ORE", ratio.to_i80f48().to_num::<f64>());
+    println!(
+        "1 stORE = {} ORE",
+        amount_to_ui_amount(ore_per_store, TOKEN_DECIMALS)
+    );
     Ok(())
 }
 
@@ -164,11 +164,11 @@ async fn submit_transaction(
 
     match rpc.send_and_confirm_transaction(&transaction).await {
         Ok(signature) => {
-            println!("Transaction submitted: {:?}", signature);
+            println!("Transaction submitted: {signature:?}");
             Ok(signature)
         }
         Err(e) => {
-            println!("Error submitting transaction: {:?}", e);
+            println!("Error submitting transaction: {e:?}");
             Err(e.into())
         }
     }

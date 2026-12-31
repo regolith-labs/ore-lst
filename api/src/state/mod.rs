@@ -10,7 +10,7 @@ use steel::*;
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq, IntoPrimitive, TryFromPrimitive)]
 pub enum OreLstAccount {
-    /// The vault account holding staked ORE state.
+    /// The vault PDA. Holds no data.
     Vault = 100,
 }
 

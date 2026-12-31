@@ -11,7 +11,7 @@ ORE liquid staking token (stORE).
 
 ## Instructions
 
-- [`Initialize`](program/src/initialize.rs) - Initializes program variables.
+- [`Init`](program/src/init.rs) - Create the stORE metadata, vault, vault token account and stake account.
 - [`Unwrap`](program/src/unwrap.rs) - Burn stORE and withdraw staked ORE.
 - [`Wrap`](program/src/wrap.rs) - Stake ORE and mint new stORE.
 - [`Compound`](program/src/compound.rs) - Auto-compound yield.
@@ -46,10 +46,10 @@ Build the report PDF with `python3 -m weasyprint docs/formal-verification-report
 
 ## Tests
 
-To run the test suite, use the Solana toolchain: 
+To run the test suite (needs `cargo-build-sbf` from Agave 2.1.21 on `PATH`, or prebuilt `ORE_LST_SO` / `ORE_STAKE_SO`):
 
 ```
-cargo test-sbf
+cargo test --locked
 ```
 
 For line coverage, use llvm-cov:

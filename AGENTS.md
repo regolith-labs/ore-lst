@@ -18,7 +18,6 @@ Liquid staking token: wrap staked ORE into stORE, unwrap to withdraw, compound y
 
 ## Local build and test
 - rustc 1.88.0. `cargo build --locked` builds the workspace on the host.
-- `localnet.sh` here is the copied ore script, not an lst script.
 - `cargo test --locked` runs the unit tests in `api/` and the LiteSVM suites in `program/tests/`. The suites need `cargo-build-sbf` (Agave 2.1.21) and network access to fetch ore-stake, or prebuilt `ORE_LST_SO` / `ORE_STAKE_SO`. Say what you actually ran.
 
 ## Risk tier
