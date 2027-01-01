@@ -42,7 +42,7 @@ pub const HEAVY_CU: u32 = 1_400_000;
 pub const ORE_LST_SO_ENV: &str = "ORE_LST_SO";
 pub const ORE_STAKE_SO_ENV: &str = "ORE_STAKE_SO";
 const ORE_STAKE_REPO: &str = "https://github.com/regolith-labs/ore-stake.git";
-const ORE_STAKE_REV: &str = "2d45dcd045bd6abdbe545f7c77e5d58c1b3c5093";
+const ORE_STAKE_REV: &str = "9550772efce2098c56e7bb61985bad5fbb455219";
 
 static BUILT_LST_SO: OnceLock<Result<PathBuf, String>> = OnceLock::new();
 static BUILT_STAKE_SO: OnceLock<Result<PathBuf, String>> = OnceLock::new();

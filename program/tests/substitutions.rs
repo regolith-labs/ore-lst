@@ -138,7 +138,7 @@ fn foreign_stake_account_rejected() {
     let payer = h.env.payer().insecure_clone();
 
     h.exec_ok(
-        ore_stake_api::sdk::deposit(other.pubkey(), payer.pubkey(), 10_000),
+        ore_stake_api::sdk::deposit(other.pubkey(), payer.pubkey(), 10_000, 0),
         &[&other],
     );
     let foreign_stake = ore_stake_api::state::stake_pda(other.pubkey()).0;
