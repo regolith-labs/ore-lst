@@ -495,6 +495,9 @@ impl Harness {
 
 pub fn check_invariants(env: &FuzzEnv, prev_ore_per_store: Numeric) -> Result<Numeric, String> {
     let stake = read_account::<Stake>(env, &vault_stake_address(), &ore_stake_api::ID);
+    if stake.allow_permissionless_compound != 0 {
+        return Err("vault stake opted in to permissionless Compound".to_string());
+    }
     let stake_tokens = token_amount(env, &vault_stake_tokens_address());
     if stake_tokens < stake.balance {
         return Err(format!(
