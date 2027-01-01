@@ -42,7 +42,7 @@ pub const HEAVY_CU: u32 = 1_400_000;
 pub const ORE_LST_SO_ENV: &str = "ORE_LST_SO";
 pub const ORE_STAKE_SO_ENV: &str = "ORE_STAKE_SO";
 const ORE_STAKE_REPO: &str = "https://github.com/regolith-labs/ore-stake.git";
-const ORE_STAKE_REV: &str = "106c6cfdea4211f8076bedc0ea3bfc20125b79d4";
+const ORE_STAKE_REV: &str = "9550772efce2098c56e7bb61985bad5fbb455219";
 
 static BUILT_LST_SO: OnceLock<Result<PathBuf, String>> = OnceLock::new();
 static BUILT_STAKE_SO: OnceLock<Result<PathBuf, String>> = OnceLock::new();
@@ -495,6 +495,9 @@ impl Harness {
 
 pub fn check_invariants(env: &FuzzEnv, prev_ore_per_store: Numeric) -> Result<Numeric, String> {
     let stake = read_account::<Stake>(env, &vault_stake_address(), &ore_stake_api::ID);
+    if stake.allow_permissionless_compound != 0 {
+        return Err("vault stake opted in to permissionless Compound".to_string());
+    }
     let stake_tokens = token_amount(env, &vault_stake_tokens_address());
     if stake_tokens < stake.balance {
         return Err(format!(

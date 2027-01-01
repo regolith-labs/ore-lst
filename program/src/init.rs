@@ -86,7 +86,7 @@ pub fn process_init(accounts: &[AccountInfo<'_>], _data: &[u8]) -> ProgramResult
     // Create stake account.
     if stake_info.data_is_empty() {
         invoke_signed(
-            &ore_stake_api::sdk::deposit(*vault_info.key, *signer_info.key, 0, 0, 0),
+            &ore_stake_api::sdk::deposit(*vault_info.key, *signer_info.key, 0, 0),
             &[
                 vault_info.clone(),
                 signer_info.clone(),

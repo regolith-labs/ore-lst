@@ -5,7 +5,7 @@ Read before changing anything here. The launcher follows the ORE engineering pla
 ## What this repo is, and is not
 Liquid staking token: wrap staked ORE into stORE, unwrap to withdraw, compound yield into the vault. Instructions: Init, Compound, Unwrap, Wrap.
 - `api/` is the published SDK crate `ore-lst-api` (0.3.3), `program/` is the SBF program, `cli/` is the client. Program ID `storeD7bEkywTTMrje19WRoyrkEhbhrvyjVnLxWih6a`.
-- Depends on `steel` 4.0.9, `ore-mint-api` 0.1.3, `ore-stake-api` 0.3.0. Depended on by `ore-api` (HTTP), `x100-app` (pinned 0.3.2, plus deprecated 0.2.5).
+- Depends on `steel` 4.0.9, `ore-mint-api` 0.1.3, `ore-stake-api` 0.4.0. Depended on by `ore-api` (HTTP), `x100-app` (pinned 0.3.2, plus deprecated 0.2.5).
 - It is NOT the HTTP API, the UI, or the framework (`steel`).
 
 ## Neighbors: what to change where
