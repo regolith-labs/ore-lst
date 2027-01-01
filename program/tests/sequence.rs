@@ -237,6 +237,7 @@ fn run_sequence(seed: u64, max_steps: usize) {
         ore_per_store: Cell::new(Numeric::from_u64(1)),
     };
 
+    check_invariants(&harness.env, Numeric::from_u64(1)).expect("init invariants");
     let boot = state.users[0].insecure_clone();
     harness.wrap(&boot, &payer, 100_000);
 
